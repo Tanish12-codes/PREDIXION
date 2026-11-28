@@ -20,10 +20,11 @@ CREATE TABLE borrowers (
     name            TEXT NOT NULL,
     phone           TEXT NOT NULL,
     amount_due      INTEGER NOT NULL,
-    status          TEXT NOT NULL DEFAULT 'pending',   -- pending | in_progress | done
-    attempts        INTEGER NOT NULL DEFAULT 0,
+    status          TEXT NOT NULL DEFAULT 'pending',   -- pending | queued | in_progress | done
+    attempts        INTEGER NOT NULL DEFAULT 0,        -- calls the vendor actually placed today
     next_attempt_at TEXT NOT NULL,
-    last_outcome    TEXT
+    last_outcome    TEXT,
+    lease_until     TEXT                               -- claim expiry for queued / in_progress
 );
 CREATE TABLE call_attempts (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,6 +48,7 @@ class Borrower:
     attempts: int
     next_attempt_at: str
     last_outcome: Optional[str]
+    lease_until: Optional[str] = None
 
 
 class Store:
@@ -83,6 +85,64 @@ class Store:
         ).fetchall()
         return [Borrower(**dict(r)) for r in rows]
 
+    # ---- claims (the only way a borrower leaves 'pending') ---------------
+    # Every transition is a single conditional UPDATE, i.e. compare-and-set.
+    # On Postgres these become `UPDATE ... WHERE status = ... RETURNING` (or
+    # SELECT ... FOR UPDATE SKIP LOCKED), which is safe across many pods.
+    _RECLAIMABLE = ("(status = 'pending' AND next_attempt_at <= :now AND attempts < :max)"
+                    " OR (status IN ('queued', 'in_progress') AND lease_until < :now)")
+
+    async def claim_due(self, now: datetime, max_attempts: int, limit: int,
+                        lease_until: datetime) -> List[Borrower]:
+        """Atomically move up to `limit` due borrowers to 'queued' and return them.
+
+        Also re-claims borrowers whose lease expired (pod killed mid-call), so a
+        crash strands a borrower for at most one lease, never for the day.
+        """
+        await self._rt()
+        p = {"now": now.isoformat(), "max": max_attempts, "lim": limit, "lease": lease_until.isoformat()}
+        rows = self.db.execute(
+            "UPDATE borrowers SET status = 'queued', lease_until = :lease WHERE id IN ("
+            f" SELECT id FROM borrowers WHERE {self._RECLAIMABLE}"
+            " ORDER BY next_attempt_at, id LIMIT :lim) RETURNING *",
+            p,
+        ).fetchall()
+        self.db.commit()
+        return sorted((Borrower(**dict(r)) for r in rows), key=lambda b: (b.next_attempt_at, b.id))
+
+    async def start_call(self, borrower_id: int, lease_until: datetime) -> Optional[Borrower]:
+        """queued -> in_progress. Returns None if someone else owns it or it is closed."""
+        await self._rt()
+        row = self.db.execute(
+            "UPDATE borrowers SET status = 'in_progress', lease_until = ?"
+            " WHERE id = ? AND status = 'queued' RETURNING *",
+            (lease_until.isoformat(), borrower_id),
+        ).fetchone()
+        self.db.commit()
+        return Borrower(**dict(row)) if row else None
+
+    async def record_placed(self, borrower_id: int) -> int:
+        """Count an attempt only once the vendor has placed the call."""
+        await self._rt()
+        n = self.db.execute(
+            "UPDATE borrowers SET attempts = attempts + 1 WHERE id = ? RETURNING attempts", (borrower_id,)
+        ).fetchone()[0]
+        self.db.commit()
+        return n
+
+    async def release(self, borrower_id: int, at: datetime, outcome: Optional[str],
+                      from_status: str = "in_progress") -> bool:
+        """Hand a claimed borrower back to the pool (retry later or next window)."""
+        await self._rt()
+        cur = self.db.execute(
+            "UPDATE borrowers SET status = 'pending', next_attempt_at = ?,"
+            " last_outcome = COALESCE(?, last_outcome), lease_until = NULL"
+            " WHERE id = ? AND status = ?",
+            (at.isoformat(), outcome, borrower_id, from_status),
+        )
+        self.db.commit()
+        return cur.rowcount == 1
+
     # ---- writes --------------------------------------------------------
     async def mark_in_progress(self, borrower_id: int) -> None:
         await self._rt()
@@ -90,10 +150,7 @@ class Store:
         self.db.commit()
 
     async def increment_attempts(self, borrower_id: int) -> int:
-        await self._rt()
-        self.db.execute("UPDATE borrowers SET attempts = attempts + 1 WHERE id = ?", (borrower_id,))
-        self.db.commit()
-        return self.db.execute("SELECT attempts FROM borrowers WHERE id = ?", (borrower_id,)).fetchone()[0]
+        return await self.record_placed(borrower_id)
 
     async def insert_attempt(self, borrower_id: int, attempt_no: int, started_at: datetime) -> int:
         await self._rt()
@@ -113,17 +170,13 @@ class Store:
         self.db.commit()
 
     async def schedule_retry(self, borrower_id: int, at: datetime, outcome: str) -> None:
-        await self._rt()
-        self.db.execute(
-            "UPDATE borrowers SET status = 'pending', next_attempt_at = ?, last_outcome = ? WHERE id = ?",
-            (at.isoformat(), outcome, borrower_id),
-        )
-        self.db.commit()
+        await self.release(borrower_id, at, outcome)
 
     async def close(self, borrower_id: int, outcome: str) -> None:
         await self._rt()
         self.db.execute(
-            "UPDATE borrowers SET status = 'done', last_outcome = ? WHERE id = ?",
+            "UPDATE borrowers SET status = 'done', last_outcome = ?, lease_until = NULL"
+            " WHERE id = ? AND status = 'in_progress'",
             (outcome, borrower_id),
         )
         self.db.commit()
