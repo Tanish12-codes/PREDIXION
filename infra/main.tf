@@ -27,6 +27,25 @@ resource "aws_cloudwatch_log_group" "pacer" {
 # ---------------------------------------------------------------- ECS
 resource "aws_ecs_cluster" "voiz" {
   name = "voiz"
+
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
+}
+
+resource "aws_ecr_repository" "pacer" {
+  name                 = "voiz-pacer"
+  image_tag_mutability = "IMMUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+
+  encryption_configuration {
+    encryption_type = "KMS"
+    kms_key         = aws_kms_key.data.arn
+  }
 }
 
 resource "aws_ecs_task_definition" "pacer" {
@@ -40,8 +59,13 @@ resource "aws_ecs_task_definition" "pacer" {
 
   container_definitions = jsonencode([{
     name         = "pacer"
-    image        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/voiz-pacer:latest"
+    image        = var.image_uri
     essential    = true
+    user         = "10001:10001"
+    linuxParameters = {
+      initProcessEnabled = true
+      capabilities       = { drop = ["ALL"] }
+    }
     stopTimeout  = 30
     environment = [
       { name = "MAX_CONCURRENCY", value = "40" },
