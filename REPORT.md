@@ -1,6 +1,6 @@
 # INC-2411: VOIZ Pacer incident report
 
-Lender A collections campaign, 24-Nov-2026 · Severity SEV-1 · Full detail: `docs/LANE_A_RCA.md` (code), `docs/LANE_B_INFRA.md` (infra).
+Lender A collections campaign, 24-Nov-2026 · Severity SEV-1 · Full detail: `docs/LANE_A_RCA.md` (code), `docs/LANE_B_INFRA.md` (infra), `docs/DEVELOPMENT.md` (setup, commands, file map).
 
 ## Summary
 
