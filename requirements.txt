@@ -1,4 +1,4 @@
 # stdlib only for the service; pytest for tests
 pytest>=8
 # IANA tz database for zoneinfo on Windows / slim images (no system tzdata)
-tzdata>=2024.1
+tzdata>=2026.6
