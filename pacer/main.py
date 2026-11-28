@@ -148,6 +148,11 @@ async def serve() -> int:
     # beyond the slot count only wait on slots; 0 = scheduler-only task, no dialing.
     channels = int(os.getenv("MAX_CONCURRENCY", "40"))
     cfg = PacerConfig(max_concurrency=channels, workers=channels)
+    # The vendor's 30 starts/min is per TRUNK; Lane A's StartRateGate is per
+    # process. Each task gets its share (infra/ecs.tf), else N tasks = N x 28/min.
+    # getattr guard: the field arrives with Lane A's config change.
+    if "VENDOR_START_LIMIT" in os.environ and hasattr(cfg, "vendor_start_limit"):
+        cfg.vendor_start_limit = int(os.environ["VENDOR_START_LIMIT"])
     clock = SimClock(datetime.now(IST), speed=1.0)
     setup_logging(os.getenv("LOG_PATH", "logs/pacer.log"))
     store = Store(clock)

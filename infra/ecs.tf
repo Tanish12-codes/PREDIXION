@@ -32,6 +32,11 @@ locals {
   trunk_channels    = 40
   dialer_tasks      = 2
   per_task_channels = floor(local.trunk_channels / local.dialer_tasks)
+  # Same for call starts: 28/min (2 below the vendor's 30, Lane A's skew headroom)
+  # split across dialers. Lane A's StartRateGate is in-process, so without this
+  # 2 tasks would start 56/min against a 30/min trunk.
+  trunk_starts_per_min = 28
+  per_task_starts      = floor(local.trunk_starts_per_min / local.dialer_tasks)
 
   base_env = [
     { name = "DB_HOST", value = aws_db_instance.pacer.address },
@@ -48,8 +53,8 @@ locals {
 # scaling the dialers (24-Nov: RUN_SCHEDULER=true on all 6 tasks).
 locals {
   roles = {
-    dialer    = { run_scheduler = "false", max_concurrency = tostring(local.per_task_channels) }
-    scheduler = { run_scheduler = "true", max_concurrency = "0" }
+    dialer    = { run_scheduler = "false", max_concurrency = tostring(local.per_task_channels), starts = tostring(local.per_task_starts) }
+    scheduler = { run_scheduler = "true", max_concurrency = "0", starts = "0" }
   }
 }
 
@@ -87,6 +92,7 @@ resource "aws_ecs_task_definition" "pacer" {
     environment = concat(local.base_env, [
       { name = "RUN_SCHEDULER", value = each.value.run_scheduler },
       { name = "MAX_CONCURRENCY", value = each.value.max_concurrency },
+      { name = "VENDOR_START_LIMIT", value = each.value.starts },
     ])
     secrets = local.secrets
     # Was "exit 0": green all day while no slot was free.
