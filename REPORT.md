@@ -209,3 +209,4 @@ Today RDS (~70%) and NAT (~20%) dominate. At scale AWS is **≈ ₹0.01 per dial
 7. The VPC (private subnets in ≥ 2 AZs, NAT or endpoints) exists outside this Terraform.
 8. Cost rates are assumed list prices, not verified online.
 9. The simulator runs on wall-clock time; every claim uses ≥ 2 seeds, and absolute totals vary between runs.
+10. **The shared trunk budget is only shared if the store is.** In this repo `pacer/main.py` gives each process its own in-memory store (the stand-in for RDS), so it is cross-task only once the store is backed by RDS, as in production. The simulator's `--dialers N` runs N pods on one store to model exactly that. Until then, keep `desired_count = 1` for dialers or restore the static split.
