@@ -16,3 +16,7 @@ out/
 .ai_log_drafts/
 prompts/
 *PROMPT*.md
+
+# coverage output (pytest-cov is CI-only, but may be run locally)
+.coverage
+htmlcov/

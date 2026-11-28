@@ -39,8 +39,13 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - run: pip install -r requirements.txt tzdata
-      - run: python -m pytest -q
+      # pytest-cov is a CI-only tool: it is not in requirements.txt or the image.
+      - run: pip install -r requirements.txt tzdata "pytest-cov>=5"
+      - run: python -m pytest -q --cov=pacer --cov-report=term
+      - name: coverage summary
+        run: |
+          echo "### Coverage of pacer/ (Python ${{ matrix.python }})" >> "$GITHUB_STEP_SUMMARY"
+          python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
       # The two frozen files must stay byte-identical to the baseline import.
       - name: frozen files unchanged
         run: git diff --exit-code d14300a -- pacer/telephony.py sim/report.py

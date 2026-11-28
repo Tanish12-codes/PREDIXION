@@ -31,6 +31,8 @@ pip install -r requirements.txt
 
 ## Run
 
+Shortcuts: `make test`, `make sim`, `make compare`, `make lint`, or `python tasks.py <target>` on any OS (the Makefile calls it). `lint` byte-compiles all code, checks the frozen files against `d14300a`, and runs `ruff` if installed. CI also reports test coverage of `pacer/` in each run's job summary (`pytest-cov`, CI-only).
+
 ```bash
 python -m pytest -q                                   # all tests, including INC-2411 regressions
 python -m sim.run_campaign                            # one simulated calling day (~40 s), prints the health report

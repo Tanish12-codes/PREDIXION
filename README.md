@@ -32,7 +32,7 @@ python -m pytest -q                               # 65 tests
 python -m sim.run_campaign                        # one simulated day (~40 s); the compliance block should be all 0
 ```
 
-More commands, setup notes and a file map: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+`make test | sim | compare | lint` wraps these (on Windows: `python tasks.py <target>`). More commands, setup notes and a file map: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 ## Known limitations & next steps
 
