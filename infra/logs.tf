@@ -2,6 +2,7 @@
 # borrower names/mobiles/amounts exported to the lender (DPO, 25-Nov).
 # Lane A masks PII in code (logging_utils); this is defence in depth.
 resource "aws_cloudwatch_log_group" "pacer" {
+  #checkov:skip=CKV_AWS_338:30-day retention is deliberate DPDP minimisation; audit trail lives in RDS (SECURITY_AUDIT)
   name              = "/ecs/voiz-pacer"
   retention_in_days = 30 # operational logs; audit evidence lives in RDS call_attempts
   kms_key_id        = aws_kms_key.logs.arn

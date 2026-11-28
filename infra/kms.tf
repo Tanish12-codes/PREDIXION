@@ -9,6 +9,7 @@ locals {
 # Customer-managed key for borrower data at rest: RDS, Secrets Manager, SQS.
 # One key per lender is the target for multi-tenancy (docs/LANE_B_INFRA.md, D).
 resource "aws_kms_key" "data" {
+  #checkov:skip=CKV2_AWS_64:default key policy (root + IAM) for now; per-role key policy is next sprint (SECURITY_AUDIT)
   description             = "voiz-pacer borrower data (RDS, secrets, SQS)"
   enable_key_rotation     = true
   deletion_window_in_days = 30

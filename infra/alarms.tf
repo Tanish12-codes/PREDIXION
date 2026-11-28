@@ -85,6 +85,7 @@ resource "aws_iam_role_policy" "alarm_toggle" {
 }
 
 resource "aws_scheduler_schedule" "arm_out_of_window" {
+  #checkov:skip=CKV_AWS_297:payload is an alarm name and action flag, no borrower data (SECURITY_AUDIT)
   name                         = "voiz-pacer-arm-out-of-window"
   schedule_expression          = "cron(0 19 * * ? *)"
   schedule_expression_timezone = "Asia/Kolkata"
@@ -101,6 +102,7 @@ resource "aws_scheduler_schedule" "arm_out_of_window" {
 }
 
 resource "aws_scheduler_schedule" "disarm_out_of_window" {
+  #checkov:skip=CKV_AWS_297:payload is an alarm name and action flag, no borrower data (SECURITY_AUDIT)
   name                         = "voiz-pacer-disarm-out-of-window"
   schedule_expression          = "cron(0 8 * * ? *)"
   schedule_expression_timezone = "Asia/Kolkata"
