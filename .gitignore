@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Runtime output
+logs/*.log
+out/
+
+# Secrets (use .env.example)
+.env
+
+# AI working notes - reviewed before commit, never pushed raw
+.ai_log_drafts/
+prompts/
+*PROMPT*.md

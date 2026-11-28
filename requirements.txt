@@ -1,0 +1,2 @@
+# stdlib only for the service; pytest for tests
+pytest>=8
