@@ -97,23 +97,34 @@ class Dispatcher:
     def _stopping(self) -> bool:
         return not self.accepting or (self._stop is not None and self._stop.is_set())
 
+    def _may_dial(self, b, now) -> bool:
+        return (may_start_call(now, self.cfg)
+                and b.attempts_on(now.date()) < self.cfg.max_attempts_per_day)
+
     async def _dial_owned(self, b) -> None:
+        # Cheap check first, so a borrower we can't call doesn't spend a shared start token.
+        now = self.clock.now()
+        if not self._may_dial(b, now):
+            self.stats["deferred_window"] += 1
+            await self.store.release(b.id, next_window_open(now, self.cfg), None, claim=b.claim)
+            return
+
         await self.rate_gate.acquire()
 
         # 1b. Shutdown may have begun while we waited for a slot or a start token.
         #     Never start a new call after SIGTERM: hand the claim back untouched.
         if self._stopping():
-            await self.store.release(b.id, self.clock.now(), None)
+            await self.store.release(b.id, self.clock.now(), None, claim=b.claim)
             return
 
-        # 2. Compliance gate at dial time (the queue may be minutes old).
+        # 2. Compliance gate at the moment of dialing (the token wait may have crossed 18:50).
         now = self.clock.now()
-        if not may_start_call(now, self.cfg) or b.attempts >= self.cfg.max_attempts_per_day:
+        if not self._may_dial(b, now):
             self.stats["deferred_window"] += 1
-            await self.store.release(b.id, next_window_open(now, self.cfg), None)
+            await self.store.release(b.id, next_window_open(now, self.cfg), None, claim=b.claim)
             return
 
-        attempt_no = b.attempts + 1
+        attempt_no = b.attempts_on(now.date()) + 1
         attempt_id = await self.store.insert_attempt(b.id, attempt_no, now)
         log.info("dialing borrower=%s phone=%s attempt=%d", b.id, mask_phone(b.phone), attempt_no)
 
@@ -135,10 +146,11 @@ class Dispatcher:
         await self.store.finish_attempt(attempt_id, end, outcome)
         if outcome == "rate_limited":
             # 429 = the vendor did NOT place the call. No attempt used; retry soon.
-            await self.store.release(b.id, end + timedelta(seconds=self.cfg.rate_limited_retry_s), outcome)
+            await self.store.release(b.id, end + timedelta(seconds=self.cfg.rate_limited_retry_s), outcome,
+                                     claim=b.claim)
             return
-        attempts = await self.store.record_placed(b.id)
-        await self._after_call(b.id, attempts, outcome)
+        attempts = await self.store.record_placed(b.id, claim=b.claim, day=now.date())
+        await self._after_call(b.id, attempts, outcome, b.claim)
         log.info("call ended borrower=%s outcome=%s attempt=%d", b.id, outcome, attempts)
 
     async def _place(self, b) -> str:
@@ -151,6 +163,8 @@ class Dispatcher:
         except RateLimited:
             self.stats["rate_limited"] += 1
             self.rate_gate.on_rate_limited()
+            # infra/alarms.tf counts this exact phrase for the 429-storm page.
+            log.warning("vendor 429 borrower=%s (call not placed)", b.id)
             return "rate_limited"
         except asyncio.TimeoutError:
             # Vendor never sent a final response (telephony.py: "does not time these out").
@@ -161,12 +175,16 @@ class Dispatcher:
             log.warning("dial failed borrower=%s err=%s", b.id, e)
             return "failed"
 
-    async def _after_call(self, borrower_id: int, attempts: int, outcome: str) -> None:
-        if outcome in RETRYABLE and attempts < self.cfg.max_attempts_per_day:
-            at = next_attempt_at(self.clock.now(), attempts, self.cfg)
-            await self.store.release(borrower_id, at, outcome)
+    async def _after_call(self, borrower_id: int, attempts: int, outcome: str, claim: int) -> None:
+        now = self.clock.now()
+        if outcome not in RETRYABLE:
+            await self.store.close(borrower_id, outcome, claim=claim)      # ptp / refused: done
+        elif attempts < self.cfg.max_attempts_per_day:
+            await self.store.release(borrower_id, next_attempt_at(now, attempts, self.cfg), outcome, claim=claim)
         else:
-            await self.store.close(borrower_id, outcome)
+            # Today's cap is used up, but the borrower is still owed a call:
+            # "3 attempts per day", not "3 ever". Back in the pool at the next window.
+            await self.store.release(borrower_id, next_window_open(now, self.cfg), outcome, claim=claim)
 
     async def worker(self, wid: int, stop: asyncio.Event) -> None:
         self._stop = stop
