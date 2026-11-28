@@ -38,6 +38,8 @@ After the fix, across 2 seeds and 3 non-default scenarios: **dials ×4-14, never
 
 **D4. Compliance edge case.** Assumption: the whole call must fit in 08:00-19:00, so no call starts after 18:50 (`last_start_buffer_s = dial_timeout_s`). It costs ~1.5% of the day and is one setting if Lender A's compliance desk says start time is what counts.
 
+**D5. Several pods, one trunk.** The 24-Nov root of the 429 storm: *each ECS task enforced its own copy of the trunk budget*. (a) Split the budget statically per task: simple, but a dead task halves capacity and a rollout's old+new tasks double it. (b) A Redis token bucket: right at 50 lenders, but a new dependency today. **(c) Chosen: a trunk-wide budget in the database we already have.** Channels are counted *from the call leases themselves*, inside the same compare-and-set that claims the borrower (`… AND (SELECT count(*) … in_progress AND lease_until > now) < 40`), so crashed pods' channels free themselves when their leases expire. Starts come from one shared sliding-window log, and a 429 pauses every pod. When the trunk is full, one worker per pod polls with jittered backoff. **Where the AI was wrong:** the first version was correct but cut throughput to 2,300-3,500 dials/day, because 120 idle workers polled an unindexed `COUNT(*)` 67k times. Found by measuring; fixed with a partial index and one poller per pod.
+
 Also fixed: attempts count only when the vendor placed the call; masked logs plus a redaction filter; a semaphore-backed slot pool; a shutdown contract (`accepting`, `in_flight`, `drain()`).
 
 ## 3. Before / after (Part B)
@@ -55,6 +57,16 @@ Raw JSON in `results/`; `python -m sim.compare` regenerates the tables. The simu
 Out-of-window dials and over-cap borrowers: 0 in every after-run; latest dial 18:49.
 
 **Concurrency sweep (after fix):** 20 → 5,695 dials · 40 → 10,600 · 63 → 11,478 · 120 → 11,505. Throughput stops rising at ~40; the **vendor start rate is the binding constraint**, not channels or pods.
+
+**Several pods on one 40-channel trunk** (`--dialers 3`, seeds 7 / 42):
+
+| | dials | vendor 429s | peak live calls | harm metrics |
+|---|---|---|---|---|
+| 3 pods, per-process budget (24-Nov design) | 13,011 / 11,897 | **14,662 / 9,215** | **84** (licence is 40) | 0 |
+| 3 pods, **shared trunk budget** | 10,930 / 11,197 | 32 / 29 | **40** | 0 |
+| 1 pod, shared (no regression) | 10,738 / 10,764 | 58 / 45 | 40 | 0 |
+
+The per-process "extra" dials come from running 84 channels on a 40-channel licence, so they aren't a gain. With the shared budget, 3 pods deliver one trunk's worth of calls, never exceed the licence, and don't storm the vendor.
 
 **Regression tests.** 8 tests, one per symptom, committed failing on the original code (`0a7a2cb`), plus lease-recovery, drain, shutdown and health tests. All pass.
 
@@ -82,7 +94,7 @@ Terraform is split into `infra/*.tf`; full tables in `docs/LANE_B_INFRA.md`. Not
 6. **Logs:** 30-day retention, CMK, PII metric filter, scoped readers.
 7. **SQS:** visibility 900 s (> 600 s call), DLQ after 3 receives, SSE-KMS, 12 h retention.
 8. **Network:** private subnets, no public IPs, a task SG with no ingress.
-9. **Scaling:** CPU autoscaling removed; 1 scheduler task; 2 dialers with the trunk budget split (20 channels, 14 starts/min each).
+9. **Scaling:** CPU autoscaling removed; 1 scheduler task; 2 dialers that draw from the **trunk-wide budget** enforced in the DB (D5), so each is configured with the whole trunk (40 channels, 28 starts/min). A dead dialer doesn't halve capacity, and a rollout can't oversubscribe the trunk.
 10. **Deploys:** `stopTimeout=120`, drain, task protection, circuit breaker with rollback, a real health check.
 11. **Image:** version-pinned, immutable ECR tags with scan-on-push; Dockerfile on `python:3.11.9-slim-bookworm`, non-root UID 10001, copies only `pacer/`, `.dockerignore`, exec-form CMD, `HEALTHCHECK`.
 
@@ -90,9 +102,10 @@ Terraform is split into `infra/*.tf`; full tables in `docs/LANE_B_INFRA.md`. Not
 1. Rotate the leaked vendor key, and migrate and delete the data in us-east-1, with evidence for Security.
 2. Run `terraform validate`, `checkov`, `tfsec`, `hadolint` and `docker build` in CI. These tools were not available on our machines, so we claim no clean scan; references and variables were checked by script.
 3. Pin the base image digest.
-4. **Deploy overlap:** with `maximum_percent = 200`, new tasks dial while protected old ones finish their calls, so the trunk briefly carries 2× the split budget. The shared limiter (§5) removes this.
-5. Read-only root filesystem with a tmpfs.
-6. VPC endpoints instead of NAT once volume grows.
+4. Read-only root filesystem with a tmpfs.
+5. VPC endpoints instead of NAT once volume grows.
+
+(The deploy-overlap gap found in review, where old and new tasks together used 2× a static per-task split, is closed by D5.)
 
 ### 4.3 Safe shutdown
 Calls last up to **600 s**, but Fargate allows at most **120 s** from SIGTERM to SIGKILL, so draining alone cannot save a long call. Three layers close the gap:
@@ -105,7 +118,7 @@ Tests (`tests/test_shutdown.py`) raise a real SIGTERM against the real dispatche
 ### 4.4 Scaling decision
 Limits per trunk: 40 channels and 30 starts/min, so at most **1,800 starts/h whatever the pod count**. Both lanes measured independently (2 seeds; 20/40/63/80/120 channels): **20 → 40 doubles throughput** (8.8 → 16.9 starts/min, so channels bind there, implying a ~142 s mean holding time), then **the curve is flat** (~1,065/h at 63, 80 and 120). Above 40, our own pacing binds (28 starts per 80 s, including the skew margin). Correctness (0 duplicates, 0 stuck, 0 out of window) holds at every size.
 
-**Decision: do not autoscale the dialer on CPU, ever.** Run a fixed task count with the trunk budget split statically now. Next, move to one **shared** channel semaphore and start-token bucket per trunk, then scale pods on *backlog per available token*, for availability only. More throughput comes from more trunks or vendors and better connect rates, not pods.
+**Decision: do not autoscale the dialer on CPU, ever.** The trunk budget is now **shared across pods in the DB** (D5): measured, 3 pods hold exactly 40 channels with ~30 429s a day, versus 84 channels and 9-15k 429s with per-process budgets. So pod count is free to change for **availability** (e.g. 2-3 dialers across AZs) without changing load on the trunk. Scale on *backlog per available token*, never CPU. Move the budget to Redis when DB polling becomes significant (§5). More throughput comes from more trunks or vendors and better connect rates, not pods.
 
 ### 4.5 Alarms (`infra/alarms.tf`); each would have paged within 10 min on 24-Nov
 
@@ -136,7 +149,7 @@ Today RDS (~70%) and NAT (~20%) dominate. At scale AWS is **≈ ₹0.01 per dial
 **Demand at 5 lakh dials/day:** 45k/h ≈ **760 starts/min**; at ~142 s holding that's **~1,800 concurrent channels ≈ 45 trunks**. The constraint is commercial (trunks and vendors), not compute.
 
 **What breaks first, in priority order.**
-1. **Per-process budgets:** every pod thinks it owns the trunk, so the first scale-out repeats 24-Nov.
+1. **Trunk budget in one Postgres:** fixed for one trunk today (D5), but at ~45 trunks and ~760 starts/min, budget polling should move to Redis (one key per trunk) so the DB keeps only state transitions.
 2. **The DB hot path:** claim/lease at ~760/min is fine, but `fetch_due` across 50 lenders needs partitioning by lender and an index on `(lender_id, status, next_attempt_at)`.
 3. **One queue for all lenders:** a large lender's backlog starves the rest.
 4. **Hard-coded compliance:** windows, caps, holidays and DND differ per lender.
@@ -183,7 +196,7 @@ Today RDS (~70%) and NAT (~20%) dominate. At scale AWS is **≈ ₹0.01 per dial
 1. The 08:00-19:00 window applies to the whole call, so no call starts after 18:50 (`last_start_buffer_s`). **Lender compliance to confirm.**
 2. A vendor timeout (no final response in 600 s) counts as an attempt, since the phone may have rung; a 429 does not (vendor docs: not placed).
 3. The vendor CDR ledger read by `sim/report.py` is ground truth.
-4. One trunk = 40 channels, 30 starts/min; we pace at 28 per 80 s for skew headroom, split statically across 2 dialers until a shared limiter exists.
+4. One trunk = 40 channels, 30 starts/min; we pace at 28 per 80 s for skew headroom, enforced trunk-wide in the DB across all dialers (D5).
 5. The longest call is 600 s, so SQS visibility is 900 s and the in-call lease is 720 s.
 6. Task protection blocks scale-in and deploy replacement but not infrastructure failure, which leases cover.
 7. The VPC (private subnets in ≥ 2 AZs, NAT or endpoints) exists outside this Terraform.
