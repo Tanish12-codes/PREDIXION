@@ -103,6 +103,10 @@ class Service:
                 "in_flight": live, "capacity": self.slots.capacity, "free_slots": self.slots.free,
                 "slots_zero_since": self._slots_zero_since, "backlog": self.queue.qsize(),
                 "last_dial_ts": self.tel.last_dial_ts,
+                # Waiting for a trunk channel held by another pod, or an ops pause,
+                # is correct behaviour, not a hang (shared trunk budget, PR #6).
+                "last_progress_ts": self.dispatcher.last_progress,
+                "paused": self.dispatcher.paused,
                 "in_window": within_calling_window(self.clock.now(), self.cfg),
             }, self.health_path)
 

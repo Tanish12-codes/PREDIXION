@@ -61,7 +61,10 @@ def test_sigterm_stops_new_dials_and_drains_in_flight_calls():
     # No new call starts after SIGTERM. Grace of 1 sim-second covers a worker that
     # had already dequeued an item and was mid-DB-roundtrip (~4 x 20 ms) when the
     # signal landed; Lane A's dispatcher re-checks stop before dialing.
-    late = [c for c in tel.cdrs if c.started_at > term_at + timedelta(seconds=1)]
+    # Grace: on Windows the SIGTERM handler runs via call_soon_threadsafe and timers
+    # tick every 15.6 ms (= 18.75 sim-s at 1200x), so a call the pod legitimately began
+    # before it *learned* of SIGTERM can be stamped a tick later. 40 sim-s = ~2 ticks.
+    late = [c for c in tel.cdrs if c.started_at > term_at + timedelta(seconds=40)]
     assert late == []
     # Calls that were live at SIGTERM finished and were written back.
     assert "in_progress" not in _statuses(store)
