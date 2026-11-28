@@ -15,23 +15,7 @@ resource "aws_sqs_queue" "dial_queue" {
 # ---------------------------------------------------------------- database
 # Security groups: network.tf. KMS: kms.tf.
 
-resource "aws_db_instance" "pacer" {
-  identifier              = "voiz-pacer-db"
-  engine                  = "postgres"
-  engine_version          = "16"
-  instance_class          = "db.t3.micro"
-  allocated_storage       = 20
-  db_name                 = "pacer"
-  username                = "pacer_admin"
-  password                = "Pacer@2026!"
-  publicly_accessible     = true
-  multi_az                = false
-  storage_encrypted       = false
-  backup_retention_period = 0
-  skip_final_snapshot     = true
-  deletion_protection     = false
-  vpc_security_group_ids  = [aws_security_group.db.id]
-}
+# RDS: rds.tf.
 
 # ---------------------------------------------------------------- logs
 resource "aws_cloudwatch_log_group" "pacer" {
