@@ -1,4 +1,7 @@
-# Keeps CI action pins and the Docker base image current (weekly, grouped).
+# Keeps CI action pins, the Docker base image and test deps current (weekly).
+# Scoped after it proposed python:3.11 -> 3.15 within minutes: the runtime is a
+# deliberate, tested choice (3.11 in prod; CI also tests 3.14), so only patch
+# updates of the base image and non-major updates of deps are proposed.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,7 +15,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

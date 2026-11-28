@@ -4,6 +4,7 @@ resource "aws_db_subnet_group" "pacer" {
 }
 
 resource "aws_db_instance" "pacer" {
+  #checkov:skip=CKV_AWS_118:enhanced monitoring needs a monitoring role; next sprint (SECURITY_AUDIT)
   identifier     = "voiz-pacer-db"
   engine         = "postgres"
   engine_version = "16"
@@ -46,6 +47,7 @@ resource "aws_db_instance" "pacer" {
 
 # DR: automated backups replicated in-country to Hyderabad.
 resource "aws_kms_key" "data_dr" {
+  #checkov:skip=CKV2_AWS_64:DR backup key, default policy for now; next sprint (SECURITY_AUDIT)
   provider            = aws.dr
   description         = "voiz-pacer DR backups"
   enable_key_rotation = true
@@ -63,6 +65,7 @@ resource "aws_db_instance_automated_backups_replication" "pacer_dr" {
 # i.e. borrower rows: the 24-Nov log problem one layer down. Owning the group
 # here (created before the instance) applies retention and the logs key.
 resource "aws_cloudwatch_log_group" "rds" {
+  #checkov:skip=CKV_AWS_338:30-day retention is deliberate DPDP minimisation (SECURITY_AUDIT)
   name              = "/aws/rds/instance/voiz-pacer-db/postgresql"
   retention_in_days = 30
   kms_key_id        = aws_kms_key.logs.arn

@@ -1,7 +1,14 @@
-# CI for the pacer: tests, Terraform checks, IaC/Dockerfile scanning, secret scanning.
-# Exists because none of terraform validate / checkov / hadolint could be run on the
-# hackathon machines (docs/LANE_B_INFRA.md C2). Action pins are major versions;
-# pin to commit SHAs (Dependabot) before relying on this for production.
+# CI for the pacer. Every job guards something that went wrong on 24-Nov or that
+# could not be checked on the hackathon machines (docs/LANE_B_INFRA.md C2):
+#   tests       unit + regression tests on the oldest and newest supported Python,
+#               and the two frozen files byte-identical to the baseline import
+#   incident    the simulator end to end: every customer-harm metric must be 0
+#   container   the real image: non-root, healthy, logs on stdout, clean SIGTERM exit
+#   terraform   fmt + validate
+#   checkov     enforcing; accepted findings are inline #checkov:skip with a reason
+#   hadolint    Dockerfile lint
+#   gitleaks    secrets in the PR's commits
+# Action pins are major versions; pin to commit SHAs (Dependabot) next.
 name: ci
 
 on:
@@ -12,24 +19,99 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # need the baseline commit for the frozen-file check
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: pip install --no-cache-dir -r requirements.txt tzdata
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements.txt tzdata
       - run: python -m pytest -q
       # The two frozen files must stay byte-identical to the baseline import.
       - name: frozen files unchanged
         run: git diff --exit-code d14300a -- pacer/telephony.py sim/report.py
 
+  incident:
+    # Unit tests can pass while the system misbehaves. This replays a calling day
+    # and fails on any of the 24-Nov harms. The dial floor (7,000) is far above
+    # the baseline (~1,300-1,900) and below post-fix runs (~9-11k); the sim runs on
+    # wall-clock time, so the floor leaves room for slow runners.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - { name: default-seed7, args: "--seed 7" }
+          - { name: stress-seed42-hang005-rep3, args: "--seed 42 --hang-rate 0.05 --replicas 3" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt tzdata
+      - run: mkdir -p out && python -m sim.run_campaign ${{ matrix.scenario.args }} --json out/${{ matrix.scenario.name }}.json
+      - name: every customer-harm metric is zero
+        run: |
+          python - out/${{ matrix.scenario.name }}.json <<'EOF'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          harms = ["stuck_in_progress", "dup_dials_within_10min", "dials_after_ptp",
+                   "borrowers_over_attempt_cap", "out_of_window_dials",
+                   "attempts_burned_without_dial", "log_lines_with_phone_numbers"]
+          bad = {k: r[k] for k in harms if r[k] != 0}
+          print({k: r[k] for k in harms + ["dials_placed", "vendor_429s", "latest_dial"]})
+          assert not bad, f"customer harm regressed: {bad}"
+          assert r["dials_placed"] >= 7000, f"throughput collapsed: {r['dials_placed']} dials"
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: incident-${{ matrix.scenario.name }}
+          path: out/*.json
+
+  container:
+    # C3 in a real container, not only in pytest: exec-form CMD delivers SIGTERM to
+    # Python, main.py drains and exits 0 well inside ECS's 120 s stopTimeout.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t voiz-pacer:ci .
+      - name: non-root, healthy, logs on stdout, clean SIGTERM drain
+        run: |
+          docker run -d --name pacer voiz-pacer:ci
+          sleep 15
+          test "$(docker exec pacer id -u)" = "10001"
+          docker exec pacer python -m pacer.health
+          start=$(date +%s)
+          docker stop -t 30 pacer
+          took=$(( $(date +%s) - start ))
+          code=$(docker inspect -f '{{.State.ExitCode}}' pacer)
+          docker logs pacer 2>&1 | tail -5
+          echo "exit=$code stop_seconds=$took"
+          docker logs pacer 2>&1 | grep -q "shutdown complete"
+          test "$code" = "0"
+          test "$took" -lt 25
+
   terraform:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: infra
@@ -43,20 +125,22 @@ jobs:
       - run: terraform validate
 
   checkov:
-    # Findings are input to judgement (brief): reported, triaged in the PR, not
-    # blindly fixed. soft_fail until the first triage pass is recorded.
+    # Enforcing. The 8 triaged findings (docs/SECURITY_AUDIT.md) are inline
+    # #checkov:skip comments on the exact resources, so any NEW finding fails.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: bridgecrewio/checkov-action@v12
         with:
           directory: infra
           framework: terraform
-          soft_fail: true
+          soft_fail: false
           output_format: cli
 
   hadolint:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: hadolint/hadolint-action@v3.1.0
@@ -69,6 +153,7 @@ jobs:
     # baseline import (d14300a), which carries the 24-Nov credentials as evidence;
     # those are treated as compromised and rotated, not "fixed" by rewriting history.
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
