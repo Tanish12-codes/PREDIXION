@@ -116,7 +116,7 @@ Terraform is split into `infra/*.tf`; full tables in `docs/LANE_B_INFRA.md`. Not
 Calls last up to **600 s**, but Fargate allows at most **120 s** from SIGTERM to SIGKILL, so draining alone cannot save a long call. Three layers close the gap:
 1. **Don't get chosen.** While `in_flight > 0` the task holds **ECS task scale-in protection** (agent endpoint, 15-min expiry renewed every 5 min, released when idle), so scale-in and deploys stop only idle tasks. CPU scale-in is gone.
 2. **Drain when told.** SIGTERM → stop the scheduler → stop claiming → `dispatcher.drain(110 s)` hands back queued claims and waits for live calls → exit before SIGKILL.
-3. **Recover what still dies** (OOM, AZ loss): the in-call lease (600 + 120 s) expires and `claim_due` returns the borrower to the pool. Nobody is stranded.
+3. **Recover what still dies** (OOM, AZ loss): the in-call lease (600 + 300 s) expires and `claim_due` returns the borrower to the pool. Nobody is stranded.
 
 Tests (`tests/test_shutdown.py`) raise a real SIGTERM against the real dispatcher: no CDR starts after SIGTERM, in-flight calls finish, `in_flight == 0`, no borrower `in_progress`.
 
@@ -208,7 +208,7 @@ Today RDS (~70%) and NAT (~20%) dominate. At scale AWS is **≈ ₹0.01 per dial
 2. A vendor timeout (no final response in 600 s) counts as an attempt, since the phone may have rung; a 429 does not (vendor docs: not placed).
 3. The vendor CDR ledger read by `sim/report.py` is ground truth.
 4. One trunk = 40 channels, 30 starts/min; we pace at 28 per 80 s for skew headroom, enforced trunk-wide in the DB across all dialers (D5).
-5. The longest call is 600 s, so SQS visibility is 900 s and the in-call lease is 720 s.
+5. The longest call is 600 s, so SQS visibility and the in-call lease are both 900 s (600 s + margin for teardown).
 6. Task protection blocks scale-in and deploy replacement but not infrastructure failure, which leases cover.
 7. The VPC (private subnets in ≥ 2 AZs, NAT or endpoints) exists outside this Terraform.
 8. Cost rates are assumed list prices, not verified online.
