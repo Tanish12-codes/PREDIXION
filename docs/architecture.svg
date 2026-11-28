@@ -249,7 +249,7 @@
   <text x="1036" y="986" class="tag">GIT.01 · MAIN</text>
   <text x="1036" y="1010" class="ttl">65 tests green</text>
   <text x="1036" y="1034" class="mono">frozen files unchanged</text>
-  <text x="1036" y="1052" class="mono">17 reviewed PRs</text>
+  <text x="1036" y="1052" class="mono">every change via PR</text>
 
   <rect x="1260" y="962" width="200" height="105" rx="3" class="box"/>
   <text x="1276" y="986" class="tag">REG.01 · ECR</text>
