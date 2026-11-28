@@ -1,0 +1,274 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1130" viewBox="0 0 1800 1130" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title>VOIZ Pacer: solution architecture (INC-2411 remediation)</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#111A24" stroke-width="1"/>
+    </pattern>
+    <marker id="aT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#3FC1B0" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></marker>
+    <marker id="aV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#9A8CF0" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></marker>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#7A8794" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></marker>
+    <style>
+      .tag  { font-size: 10.5px; letter-spacing: 1.3px; fill: #6F7E8E; font-weight: 600; }
+      .ttl  { font-size: 15px; fill: #E8EEF4; font-weight: 600; }
+      .mono { font-family: Consolas, 'IBM Plex Mono', Menlo, monospace; font-size: 11.5px; fill: #93A2B2; }
+      .monoW{ font-family: Consolas, 'IBM Plex Mono', Menlo, monospace; font-size: 12px; fill: #D5DEE7; }
+      .zone { font-size: 11px; letter-spacing: 2px; fill: #8796A6; font-weight: 600; }
+      .box  { fill: #0E141B; stroke: #2B3744; stroke-width: 1; }
+      .boxA { fill: #0F1A1C; stroke: #2C5A57; stroke-width: 1; }
+      .chip { fill: #12202A; stroke: #2F4656; stroke-width: 1; }
+      .chipT{ font-family: Consolas, 'IBM Plex Mono', Menlo, monospace; font-size: 11px; fill: #CFE9E5; font-weight: 600; }
+      .chipS{ font-family: Consolas, 'IBM Plex Mono', Menlo, monospace; font-size: 10.5px; fill: #8AA0AE; }
+      .data { fill: none; stroke: #3FC1B0; stroke-width: 1.4; }
+      .tele { fill: none; stroke: #9A8CF0; stroke-width: 1.3; stroke-dasharray: 2 4; stroke-linecap: round; }
+      .dep  { fill: none; stroke: #7A8794; stroke-width: 1.3; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1130" fill="#0A0E13"/>
+  <rect width="1800" height="1130" fill="url(#grid)"/>
+
+  <!-- header -->
+  <text x="40" y="54" font-size="22" font-weight="600" letter-spacing="5" fill="#E8EEF4">VOIZ PACER</text>
+  <text x="40" y="80" font-size="13" fill="#7D8B99">Solution architecture · INC-2411 remediation · production target on AWS</text>
+  <g>
+    <rect x="1380" y="26" width="380" height="64" fill="#0C1117" stroke="#2B3744"/>
+    <line x1="1570" y1="26" x2="1570" y2="90" stroke="#2B3744"/>
+    <line x1="1380" y1="58" x2="1760" y2="58" stroke="#2B3744"/>
+    <text x="1392" y="46" class="tag">DWG</text><text x="1440" y="46" class="monoW">VZ-ARCH-001</text>
+    <text x="1582" y="46" class="tag">REV</text><text x="1630" y="46" class="monoW">C</text>
+    <text x="1392" y="78" class="tag">DATE</text><text x="1440" y="78" class="monoW">28 NOV 2026</text>
+    <text x="1582" y="78" class="tag">REGION</text><text x="1650" y="78" class="monoW">ap-south-1</text>
+  </g>
+  <line x1="40" y1="104" x2="1760" y2="104" stroke="#1C2631"/>
+
+  <!-- ===== left column: external ===== -->
+  <text x="40" y="136" class="zone">EXTERNAL</text>
+
+  <rect x="40" y="152" width="260" height="118" rx="3" class="box"/>
+  <text x="56" y="176" class="tag">EXT.01 · TELEPHONY VENDOR</text>
+  <text x="56" y="200" class="ttl">SIP trunk</text>
+  <text x="56" y="224" class="mono">40 licensed channels</text>
+  <text x="56" y="242" class="mono">30 starts / rolling 60 s</text>
+  <text x="56" y="260" class="mono">429 = call not placed</text>
+
+  <rect x="40" y="300" width="260" height="100" rx="3" class="box"/>
+  <text x="56" y="324" class="tag">EXT.02 · LENDER</text>
+  <text x="56" y="348" class="ttl">Compliance desk</text>
+  <text x="56" y="372" class="mono">affected-borrower CSV</text>
+  <text x="56" y="390" class="mono">masked phones only</text>
+
+  <rect x="40" y="430" width="260" height="118" rx="3" class="box"/>
+  <text x="56" y="454" class="tag">EXT.03 · OPERATIONS</text>
+  <text x="56" y="478" class="ttl">On-call engineer</text>
+  <text x="56" y="502" class="mono">paged via SNS (OBS.04)</text>
+  <text x="56" y="520" class="mono">pause: trunk_state.paused</text>
+  <text x="56" y="538" class="mono">RESTART_RUNBOOK.md</text>
+
+  <!-- ===== AWS region ===== -->
+  <rect x="340" y="120" width="1120" height="770" rx="6" fill="none" stroke="#33414F" stroke-width="1.2"/>
+  <text x="360" y="146" class="zone">AWS · AP-SOUTH-1 (MUMBAI)</text>
+  <text x="1440" y="146" class="zone" text-anchor="end">DR → AP-SOUTH-2</text>
+
+  <!-- VPC -->
+  <rect x="370" y="172" width="752" height="478" rx="4" fill="none" stroke="#2E3B48" stroke-dasharray="6 5"/>
+  <text x="390" y="194" class="zone">VPC · PRIVATE SUBNETS · AZ-A / AZ-B</text>
+
+  <!-- ECS cluster -->
+  <rect x="395" y="212" width="460" height="398" rx="4" fill="#0B1117" stroke="#26323E"/>
+  <text x="413" y="234" class="zone">ECS FARGATE</text>
+
+  <!-- scheduler service -->
+  <rect x="415" y="250" width="420" height="105" rx="3" class="box"/>
+  <text x="431" y="274" class="tag">SVC.01 · SCHEDULER · DESIRED = 1</text>
+  <text x="431" y="298" class="ttl">Atomic claim → enqueue</text>
+  <text x="431" y="322" class="mono">claim_due(): UPDATE … RETURNING, claim += 1</text>
+  <text x="431" y="340" class="mono">gate: may_start_call — no claims after 18:50</text>
+
+  <!-- dialer service -->
+  <rect x="415" y="375" width="420" height="220" rx="3" class="boxA"/>
+  <text x="431" y="399" class="tag">SVC.02 · DIALER · DESIRED = 2 · TASK PROTECTION</text>
+  <text x="431" y="423" class="ttl">Per-borrower dial path</text>
+  <rect x="431" y="440" width="88" height="54" rx="3" class="chip"/>
+  <text x="475" y="462" class="chipT" text-anchor="middle">01 CLAIM</text>
+  <text x="475" y="480" class="chipS" text-anchor="middle">+ channel</text>
+  <rect x="531" y="440" width="88" height="54" rx="3" class="chip"/>
+  <text x="575" y="462" class="chipT" text-anchor="middle">02 GATE</text>
+  <text x="575" y="480" class="chipS" text-anchor="middle">window, cap</text>
+  <rect x="631" y="440" width="88" height="54" rx="3" class="chip"/>
+  <text x="675" y="462" class="chipT" text-anchor="middle">03 TOKEN</text>
+  <text x="675" y="480" class="chipS" text-anchor="middle">28 / 80 s</text>
+  <rect x="731" y="440" width="88" height="54" rx="3" class="chip"/>
+  <text x="775" y="462" class="chipT" text-anchor="middle">04 DIAL</text>
+  <text x="775" y="480" class="chipS" text-anchor="middle">fenced write</text>
+  <line x1="520" y1="467" x2="528" y2="467" class="data" marker-end="url(#aT)"/>
+  <line x1="620" y1="467" x2="628" y2="467" class="data" marker-end="url(#aT)"/>
+  <line x1="720" y1="467" x2="728" y2="467" class="data" marker-end="url(#aT)"/>
+  <text x="431" y="520" class="mono">SIGTERM → stop intake → drain ≤ 110 s → exit</text>
+  <text x="431" y="540" class="mono">lease 900 s: a killed task's borrowers return</text>
+  <text x="431" y="560" class="mono">vendor 429 → shared 20 s cooldown, no attempt</text>
+  <text x="431" y="580" class="mono">ops pause → hand back queue, stay healthy</text>
+
+  <!-- RDS -->
+  <rect x="880" y="250" width="222" height="345" rx="3" class="box"/>
+  <text x="896" y="274" class="tag">DB.01 · RDS POSTGRES 16</text>
+  <text x="896" y="298" class="ttl">Source of truth</text>
+  <text x="896" y="318" class="mono">multi-AZ · KMS · TLS only</text>
+  <line x1="896" y1="332" x2="1086" y2="332" stroke="#26323E"/>
+  <text x="896" y="354" class="monoW">borrowers</text>
+  <text x="896" y="371" class="mono">status · lease · claim</text>
+  <text x="896" y="399" class="monoW">call_attempts</text>
+  <text x="896" y="416" class="mono">per-dial audit trail</text>
+  <text x="896" y="444" class="monoW">trunk_starts</text>
+  <text x="896" y="461" class="mono">shared start log</text>
+  <text x="896" y="489" class="monoW">trunk_state</text>
+  <text x="896" y="506" class="mono">pause · 429 block</text>
+  <line x1="896" y1="524" x2="1086" y2="524" stroke="#26323E"/>
+  <text x="896" y="546" class="mono">partial index: live leases</text>
+  <text x="896" y="566" class="mono">14-day backups → DR</text>
+
+  <!-- regional services -->
+  <rect x="1150" y="250" width="290" height="105" rx="3" class="box"/>
+  <text x="1166" y="274" class="tag">MQ.01 · SQS</text>
+  <text x="1166" y="298" class="ttl">Dial queue + DLQ</text>
+  <text x="1166" y="322" class="mono">visibility 900 s &gt; 600 s max call</text>
+  <text x="1166" y="340" class="mono">SSE-KMS · TLS only · DLQ after 3</text>
+
+  <rect x="1150" y="385" width="290" height="105" rx="3" class="box"/>
+  <text x="1166" y="409" class="tag">SEC.01 · SECRETS MANAGER</text>
+  <text x="1166" y="433" class="ttl">Credentials</text>
+  <text x="1166" y="457" class="mono">vendor key · RDS master (managed)</text>
+  <text x="1166" y="475" class="mono">injected as task secrets, not env</text>
+
+  <rect x="1150" y="520" width="290" height="75" rx="3" class="box"/>
+  <text x="1166" y="544" class="tag">SEC.02 · KMS</text>
+  <text x="1166" y="568" class="ttl">Customer-managed keys</text>
+  <text x="1166" y="586" class="mono">data · logs · DR replica</text>
+
+  <!-- observability -->
+  <text x="370" y="690" class="zone">OBSERVABILITY &amp; PAGING</text>
+  <rect x="370" y="705" width="245" height="105" rx="3" class="box"/>
+  <text x="386" y="729" class="tag">OBS.01 · CLOUDWATCH LOGS</text>
+  <text x="386" y="753" class="ttl">stdout via awslogs</text>
+  <text x="386" y="777" class="mono">phones redacted at source</text>
+  <text x="386" y="795" class="mono">30-day retention · CMK</text>
+
+  <rect x="645" y="705" width="245" height="105" rx="3" class="box"/>
+  <text x="661" y="729" class="tag">OBS.02 · METRIC FILTERS</text>
+  <text x="661" y="753" class="ttl">Log → metric</text>
+  <text x="661" y="777" class="mono">dials · vendor 429 · PII</text>
+  <text x="661" y="795" class="mono">late dial (armed 19–08)</text>
+
+  <rect x="920" y="705" width="245" height="105" rx="3" class="box"/>
+  <text x="936" y="729" class="tag">OBS.03 · ALARMS × 5</text>
+  <text x="936" y="753" class="ttl">Page within 10 min</text>
+  <text x="936" y="777" class="mono">429 storm · stalled queue</text>
+  <text x="936" y="795" class="mono">PII · queue age · late dial</text>
+
+  <rect x="1195" y="705" width="245" height="105" rx="3" class="box"/>
+  <text x="1211" y="729" class="tag">OBS.04 · SNS</text>
+  <text x="1211" y="753" class="ttl">On-call topic</text>
+  <text x="1211" y="777" class="mono">encrypted · TLS only</text>
+  <text x="1211" y="795" class="mono">→ EXT.03 on-call</text>
+
+  <line x1="615" y1="757" x2="641" y2="757" class="tele" marker-end="url(#aV)"/>
+  <line x1="890" y1="757" x2="916" y2="757" class="tele" marker-end="url(#aV)"/>
+  <line x1="1165" y1="757" x2="1191" y2="757" class="tele" marker-end="url(#aV)"/>
+
+  <!-- ===== right column ===== -->
+  <text x="1490" y="136" class="zone">ADJACENT</text>
+  <rect x="1490" y="152" width="270" height="100" rx="3" class="box"/>
+  <text x="1506" y="176" class="tag">EXT.04 · LENDER DATA</text>
+  <text x="1506" y="200" class="ttl">Borrower book</text>
+  <text x="1506" y="224" class="mono">daily load → borrowers</text>
+  <text x="1506" y="242" class="mono">synthetic in this repo</text>
+
+  <rect x="1490" y="282" width="270" height="100" rx="3" class="box"/>
+  <text x="1506" y="306" class="tag">REG.01 · ECR</text>
+  <text x="1506" y="330" class="ttl">Image registry</text>
+  <text x="1506" y="354" class="mono">immutable tags · scan on push</text>
+  <text x="1506" y="372" class="mono">vX.Y.Z or @sha256 only</text>
+
+  <rect x="1490" y="412" width="270" height="100" rx="3" class="box"/>
+  <text x="1506" y="436" class="tag">DR.01 · AP-SOUTH-2</text>
+  <text x="1506" y="460" class="ttl">Hyderabad</text>
+  <text x="1506" y="484" class="mono">RDS backup copies</text>
+  <text x="1506" y="502" class="mono">KMS replica key</text>
+
+  <!-- legend -->
+  <rect x="1490" y="560" width="270" height="200" rx="3" fill="#0C1117" stroke="#2B3744"/>
+  <text x="1506" y="586" class="tag">LEGEND</text>
+  <line x1="1506" y1="614" x2="1556" y2="614" class="data" marker-end="url(#aT)"/>
+  <text x="1572" y="618" class="mono">request / data path</text>
+  <line x1="1506" y1="646" x2="1556" y2="646" class="tele" marker-end="url(#aV)"/>
+  <text x="1572" y="650" class="mono">telemetry / paging</text>
+  <line x1="1506" y1="678" x2="1556" y2="678" class="dep" marker-end="url(#aG)"/>
+  <text x="1572" y="682" class="mono">build / deploy</text>
+  <rect x="1506" y="700" width="50" height="18" fill="none" stroke="#2E3B48" stroke-dasharray="6 5"/>
+  <text x="1572" y="713" class="mono">network boundary</text>
+  <text x="1506" y="742" class="mono">IDs map to repo modules</text>
+
+  <!-- ===== connections ===== -->
+  <path d="M415 485 H322 V210 H304" class="data" marker-end="url(#aT)"/>
+  <line x1="835" y1="302" x2="876" y2="302" class="data" marker-end="url(#aT)"/>
+  <line x1="839" y1="470" x2="876" y2="470" class="data" marker-start="url(#aT)" marker-end="url(#aT)"/>
+  <path d="M800 250 V206 H1295 V246" class="data" marker-end="url(#aT)"/>
+  <path d="M1150 330 H1135 V630 H625 V599" class="data" marker-end="url(#aT)"/>
+  <path d="M1490 202 H1472 V668 H990 V637 A7 7 0 0 0 990 623 V599" class="data" marker-end="url(#aT)"/>
+  <path d="M590 610 V701" class="tele" marker-end="url(#aV)"/>
+  <path d="M1317 810 V852 H170 V552" class="tele" marker-end="url(#aV)"/>
+
+  <!-- ===== delivery plane ===== -->
+  <rect x="40" y="920" width="1720" height="180" rx="6" fill="none" stroke="#33414F" stroke-width="1.2"/>
+  <text x="60" y="946" class="zone">DELIVERY PLANE · ONE ENGINEER · TWO CLAUDE CODE LANES → ONE REVIEWED MAIN</text>
+
+  <rect x="60" y="962" width="200" height="105" rx="3" class="box"/>
+  <text x="76" y="986" class="tag">DEV.01 · LANE A</text>
+  <text x="76" y="1010" class="ttl">Claude Code</text>
+  <text x="76" y="1034" class="mono">pacer/ · tests · sim</text>
+  <text x="76" y="1052" class="mono">red-first tests</text>
+
+  <rect x="300" y="962" width="200" height="105" rx="3" class="box"/>
+  <text x="316" y="986" class="tag">DEV.02 · LANE B</text>
+  <text x="316" y="1010" class="ttl">Claude Code</text>
+  <text x="316" y="1034" class="mono">infra · Docker · main.py</text>
+  <text x="316" y="1052" class="mono">shutdown · health · CI</text>
+
+  <rect x="540" y="962" width="200" height="105" rx="3" class="box"/>
+  <text x="556" y="986" class="tag">REV.01 · PULL REQUEST</text>
+  <text x="556" y="1010" class="ttl">Lead review</text>
+  <text x="556" y="1034" class="mono">trial-merge</text>
+  <text x="556" y="1052" class="mono">combined suite</text>
+
+  <rect x="780" y="962" width="200" height="105" rx="3" class="box"/>
+  <text x="796" y="986" class="tag">CI.01 · GITHUB ACTIONS</text>
+  <text x="796" y="1010" class="ttl">5 jobs per PR</text>
+  <text x="796" y="1034" class="mono">pytest · terraform</text>
+  <text x="796" y="1052" class="mono">checkov · hadolint · leaks</text>
+
+  <rect x="1020" y="962" width="200" height="105" rx="3" class="boxA"/>
+  <text x="1036" y="986" class="tag">GIT.01 · MAIN</text>
+  <text x="1036" y="1010" class="ttl">65 tests green</text>
+  <text x="1036" y="1034" class="mono">frozen files unchanged</text>
+  <text x="1036" y="1052" class="mono">17 reviewed PRs</text>
+
+  <rect x="1260" y="962" width="200" height="105" rx="3" class="box"/>
+  <text x="1276" y="986" class="tag">REG.01 · ECR</text>
+  <text x="1276" y="1010" class="ttl">Immutable image</text>
+  <text x="1276" y="1034" class="mono">python:3.11-slim</text>
+  <text x="1276" y="1052" class="mono">non-root · healthcheck</text>
+
+  <rect x="1500" y="962" width="240" height="105" rx="3" class="box"/>
+  <text x="1516" y="986" class="tag">DEP.01 · ECS DEPLOY</text>
+  <text x="1516" y="1010" class="ttl">Safe rolling deploy</text>
+  <text x="1516" y="1034" class="mono">circuit breaker · rollback</text>
+  <text x="1516" y="1052" class="mono">drain + task protection</text>
+
+  <path d="M160 1067 V1084 H640 V1071" class="dep" marker-end="url(#aG)"/>
+  <path d="M400 1067 V1084" class="dep"/>
+  <line x1="740" y1="1014" x2="776" y2="1014" class="dep" marker-end="url(#aG)"/>
+  <line x1="980" y1="1014" x2="1016" y2="1014" class="dep" marker-end="url(#aG)"/>
+  <line x1="1220" y1="1014" x2="1256" y2="1014" class="dep" marker-end="url(#aG)"/>
+  <line x1="1460" y1="1014" x2="1496" y2="1014" class="dep" marker-end="url(#aG)"/>
+
+  <text x="1760" y="1120" text-anchor="end" class="mono">github.com/Tanish12-codes/PREDIXION · docs/architecture.svg</text>
+</svg>

@@ -9,6 +9,10 @@ The pacer decides **who gets called, when, and how fast** in an outbound collect
  (RDS Postgres)   (1 replica in prod)        (SQS)          (1 slot = 1 SIP channel)            30 starts / 60 s, 40 channels
 ```
 
+![VOIZ Pacer solution architecture](docs/architecture.png)
+
+Full-resolution vector version: [`docs/architecture.svg`](docs/architecture.svg).
+
 ## Approach
 
 1. **Reproduce:** run the simulator on the 24-Nov code and record the baseline (`results/before_*.json`).
