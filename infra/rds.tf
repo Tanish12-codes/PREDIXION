@@ -22,6 +22,7 @@ resource "aws_db_instance" "pacer" {
   master_user_secret_kms_key_id = aws_kms_key.data.arn
 
   db_subnet_group_name   = aws_db_subnet_group.pacer.name
+  parameter_group_name   = aws_db_parameter_group.pacer.name
   vpc_security_group_ids = [aws_security_group.db.id]
   publicly_accessible    = false
   multi_az               = true
@@ -40,6 +41,7 @@ resource "aws_db_instance" "pacer" {
   performance_insights_enabled        = true
   performance_insights_kms_key_id     = aws_kms_key.data.arn
   enabled_cloudwatch_logs_exports     = ["postgresql"]
+  depends_on                          = [aws_cloudwatch_log_group.rds]
 }
 
 # DR: automated backups replicated in-country to Hyderabad.
@@ -54,4 +56,34 @@ resource "aws_db_instance_automated_backups_replication" "pacer_dr" {
   source_db_instance_arn = aws_db_instance.pacer.arn
   kms_key_id             = aws_kms_key.data_dr.arn
   retention_period       = 7
+}
+
+# Security audit: enabled_cloudwatch_logs_exports makes RDS auto-create this group
+# with NO retention and NO KMS. Postgres error lines can include the failing SQL,
+# i.e. borrower rows: the 24-Nov log problem one layer down. Owning the group
+# here (created before the instance) applies retention and the logs key.
+resource "aws_cloudwatch_log_group" "rds" {
+  name              = "/aws/rds/instance/voiz-pacer-db/postgresql"
+  retention_in_days = 30
+  kms_key_id        = aws_kms_key.logs.arn
+}
+
+# Make TLS-only explicit instead of relying on the engine default, and keep
+# statement text out of logs.
+resource "aws_db_parameter_group" "pacer" {
+  name   = "voiz-pacer-pg16"
+  family = "postgres16"
+
+  parameter {
+    name  = "rds.force_ssl"
+    value = "1"
+  }
+  parameter {
+    name  = "log_statement"
+    value = "none"
+  }
+  parameter {
+    name  = "log_min_error_statement"
+    value = "panic" # do not echo the failing SQL (may carry PII) on ordinary errors
+  }
 }

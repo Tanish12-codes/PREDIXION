@@ -44,7 +44,10 @@ resource "aws_kms_key" "logs" {
         Resource  = "*"
         Condition = {
           ArnLike = {
-            "kms:EncryptionContext:aws:logs:arn" = "arn:aws:logs:${local.region}:${local.account_id}:log-group:/ecs/voiz-pacer*"
+            "kms:EncryptionContext:aws:logs:arn" = [
+              "arn:aws:logs:${local.region}:${local.account_id}:log-group:/ecs/voiz-pacer*",
+              "arn:aws:logs:${local.region}:${local.account_id}:log-group:/aws/rds/instance/voiz-pacer-db/*",
+            ]
           }
         }
       }
