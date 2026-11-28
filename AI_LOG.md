@@ -1,8 +1,17 @@
 # AI Log: Pacer Incident Remediation
 
-Nov 28, 2026 · @Sumedh Vilas Savalapurkar
+Nov 28, 2026 · <!-- AUTHOR: fill in -->
 
 Two coding agents on one repository, one human lead, and a verification ladder that caught 14 AI errors before the final version.
+
+## Contributors
+
+| Name | Role |
+|---|---|
+| <!-- NAME: fill in --> | <!-- ROLE: fill in (e.g. lead; ran Lane A and Lane B Claude Code sessions) --> |
+| <!-- NAME: fill in, or delete this row --> | <!-- ROLE: fill in --> |
+
+AI agents: two Claude Code sessions (Claude Opus 5.5), Lane A and Lane B, described below.
 
 ## How the work was run
 
