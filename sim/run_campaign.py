@@ -75,7 +75,7 @@ async def main(args) -> dict:
     start = datetime(2026, 11, 24, 7, 55, tzinfo=IST)
     end = datetime(2026, 11, 24, 20, 0, tzinfo=IST)
     clock = SimClock(start, speed=args.speed)
-    setup_logging(args.log)
+    setup_logging(args.log, append=False)  # one simulated day per log file
 
     store = Store(clock)
     store.seed(make_borrowers(args.borrowers, start.replace(hour=8, minute=0), args.seed, cfg.lender_id))

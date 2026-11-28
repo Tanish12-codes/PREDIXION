@@ -81,3 +81,19 @@ def test_scheduler_stops_claiming_after_the_last_start_time():
         n = await Scheduler("s", store, queue, clock, cfg).tick()
         assert n == 0 and queue.empty()
     asyncio.run(go())
+
+
+def test_service_log_survives_a_restart_but_sim_starts_fresh():
+    path = os.path.join(tempfile.mkdtemp(), "p.log")
+    for run in ("before restart", "after restart"):
+        setup_logging(path)                       # service default: append
+        logging.getLogger("pacer.x").info(run)
+    for h in logging.getLogger("pacer").handlers:
+        h.flush()
+    text = open(path).read()
+    assert "before restart" in text and "after restart" in text
+    setup_logging(path, append=False)             # simulator: one day per file
+    logging.getLogger("pacer.x").info("fresh day")
+    for h in logging.getLogger("pacer").handlers:
+        h.flush()
+    assert "before restart" not in open(path).read()

@@ -31,13 +31,20 @@ class RedactingFormatter(logging.Formatter):
         return _PHONE_RE.sub(lambda m: "X" * 6 + m.group(2), super().format(record))
 
 
-def setup_logging(path: str = "logs/pacer.log") -> logging.Logger:
+def setup_logging(path: str = "logs/pacer.log", append: bool = True) -> logging.Logger:
+    """File logging with PII redaction.
+
+    append=True (the service default): a restart must not wipe the evidence of
+    what happened before it. On 24-Nov two restarts (13:10, 17:30) would each
+    have erased the morning's log. The simulator passes append=False so each
+    simulated day is measured on its own (sim/report.py counts lines in the file).
+    """
     os.makedirs(os.path.dirname(path), exist_ok=True)
     logger = logging.getLogger("pacer")
     logger.handlers.clear()
     logger.filters.clear()
     logger.setLevel(logging.INFO)
-    fh = logging.FileHandler(path, mode="w")
+    fh = logging.FileHandler(path, mode="a" if append else "w")
     fh.setFormatter(RedactingFormatter("%(levelname)s %(name)s %(message)s"))
     fh.addFilter(RedactPIIFilter())
     logger.addHandler(fh)
