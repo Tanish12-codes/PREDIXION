@@ -1,5 +1,7 @@
 # Decisions
 
+> Provenance: reworded by the author from an AI-drafted summary of `REPORT.md` §2 (see `AI_LOG.md`).
+
 ## 1. Making sure each borrower only gets called once
 What we went with: the database itself decides who owns a borrower. We added a lease plus a counter that goes up every time ownership changes hands.
 

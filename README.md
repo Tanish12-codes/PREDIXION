@@ -54,4 +54,4 @@ python -m sim.run_campaign                        # one simulated day (~40 s); t
 
 `pacer/telephony.py` and `sim/report.py` are byte-identical to the original (`git diff d14300a -- pacer/telephony.py sim/report.py` is empty). All borrower data is synthetic; no real credentials are in the repo.
 
-**How it was built.** One engineer ran two parallel Claude Code sessions (lanes) on one repo, split by file ownership. Every change went through a reviewed pull request and, from #12 on, CI.
+**How it was built.** One engineer ran two parallel Claude Code sessions (lanes) on one repo, split by file ownership. Every change went through a pull request, gated by CI from #12 on. There was no second reviewer: the author reviewed and merged their own PRs, so CI and the regression tests are the independent check.

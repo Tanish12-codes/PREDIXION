@@ -1,0 +1,4 @@
+# One author, two git identities from two machines/sessions. Both map to one canonical identity.
+# See: git shortlog -sn  or  git log --use-mailmap
+Tanish Naik <195779967+Tanish12-codes@users.noreply.github.com> Tanish12-codes <195779967+Tanish12-codes@users.noreply.github.com>
+Tanish Naik <195779967+Tanish12-codes@users.noreply.github.com> Tanish Naik <tanishnaik1207@gmail.com>
