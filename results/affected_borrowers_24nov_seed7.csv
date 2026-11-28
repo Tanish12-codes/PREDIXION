@@ -1,0 +1,615 @@
+borrower_id,lender_id,phone_masked,calls_placed,issues,detail
+1,LENDER_A,XXXXXX8159,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+2,LENDER_A,XXXXXX3186,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+3,LENDER_A,XXXXXX6030,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+4,LENDER_A,XXXXXX4821,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+5,LENDER_A,XXXXXX0937,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+6,LENDER_A,XXXXXX3231,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+7,LENDER_A,XXXXXX1186,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+8,LENDER_A,XXXXXX9555,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+9,LENDER_A,XXXXXX1049,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+10,LENDER_A,XXXXXX9170,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+11,LENDER_A,XXXXXX2768,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+12,LENDER_A,XXXXXX3212,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+15,LENDER_A,XXXXXX1372,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+16,LENDER_A,XXXXXX8159,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+17,LENDER_A,XXXXXX9571,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+18,LENDER_A,XXXXXX1547,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+19,LENDER_A,XXXXXX0841,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+20,LENDER_A,XXXXXX8539,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+21,LENDER_A,XXXXXX0047,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+22,LENDER_A,XXXXXX3137,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+23,LENDER_A,XXXXXX5116,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+24,LENDER_A,XXXXXX6122,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+26,LENDER_A,XXXXXX3304,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+27,LENDER_A,XXXXXX6205,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+28,LENDER_A,XXXXXX8807,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+29,LENDER_A,XXXXXX1805,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+31,LENDER_A,XXXXXX8983,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+32,LENDER_A,XXXXXX4837,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+33,LENDER_A,XXXXXX6134,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+34,LENDER_A,XXXXXX1672,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:11; 5 attempts recorded, 2 placed"
+35,LENDER_A,XXXXXX5515,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+36,LENDER_A,XXXXXX8948,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+37,LENDER_A,XXXXXX2426,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+38,LENDER_A,XXXXXX1402,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+39,LENDER_A,XXXXXX3141,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+40,LENDER_A,XXXXXX0831,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+41,LENDER_A,XXXXXX3478,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+42,LENDER_A,XXXXXX8838,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+43,LENDER_A,XXXXXX8433,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:11; 5 attempts recorded, 2 placed"
+44,LENDER_A,XXXXXX1462,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+45,LENDER_A,XXXXXX0722,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+46,LENDER_A,XXXXXX3043,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+47,LENDER_A,XXXXXX8338,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+48,LENDER_A,XXXXXX6044,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+49,LENDER_A,XXXXXX7249,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+50,LENDER_A,XXXXXX9093,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+51,LENDER_A,XXXXXX8008,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+52,LENDER_A,XXXXXX1817,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+53,LENDER_A,XXXXXX6174,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+54,LENDER_A,XXXXXX4499,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:11; 5 attempts recorded, 2 placed"
+55,LENDER_A,XXXXXX7484,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+56,LENDER_A,XXXXXX7047,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:12; 5 attempts recorded, 2 placed"
+57,LENDER_A,XXXXXX9128,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+58,LENDER_A,XXXXXX3776,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+59,LENDER_A,XXXXXX6565,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+60,LENDER_A,XXXXXX0445,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+61,LENDER_A,XXXXXX0410,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:12; 5 attempts recorded, 2 placed"
+62,LENDER_A,XXXXXX5606,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+63,LENDER_A,XXXXXX2470,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+64,LENDER_A,XXXXXX4463,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+65,LENDER_A,XXXXXX3878,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+66,LENDER_A,XXXXXX3125,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:12; 5 attempts recorded, 2 placed"
+67,LENDER_A,XXXXXX0666,2,attempts_used_without_ring,"5 attempts recorded, 2 placed"
+68,LENDER_A,XXXXXX9528,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:05; 3 attempts recorded, 2 placed"
+69,LENDER_A,XXXXXX6402,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+70,LENDER_A,XXXXXX8773,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+71,LENDER_A,XXXXXX8002,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+72,LENDER_A,XXXXXX1114,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+73,LENDER_A,XXXXXX0847,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+74,LENDER_A,XXXXXX0640,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:05; 3 attempts recorded, 2 placed"
+75,LENDER_A,XXXXXX5370,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+76,LENDER_A,XXXXXX1373,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:05; 3 attempts recorded, 2 placed"
+77,LENDER_A,XXXXXX9792,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+78,LENDER_A,XXXXXX3092,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+79,LENDER_A,XXXXXX1253,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+80,LENDER_A,XXXXXX7210,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+81,LENDER_A,XXXXXX6546,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+82,LENDER_A,XXXXXX5570,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+83,LENDER_A,XXXXXX1043,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+84,LENDER_A,XXXXXX4544,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+85,LENDER_A,XXXXXX6467,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+86,LENDER_A,XXXXXX5575,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+87,LENDER_A,XXXXXX1078,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:06; 3 attempts recorded, 2 placed"
+88,LENDER_A,XXXXXX1316,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+89,LENDER_A,XXXXXX3814,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+90,LENDER_A,XXXXXX7323,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:07; 3 attempts recorded, 2 placed"
+91,LENDER_A,XXXXXX4388,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+92,LENDER_A,XXXXXX7504,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+93,LENDER_A,XXXXXX5827,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+94,LENDER_A,XXXXXX0552,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+95,LENDER_A,XXXXXX6529,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+96,LENDER_A,XXXXXX6168,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:07; 3 attempts recorded, 2 placed"
+97,LENDER_A,XXXXXX4604,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+98,LENDER_A,XXXXXX6306,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:07; 3 attempts recorded, 2 placed"
+99,LENDER_A,XXXXXX2200,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+100,LENDER_A,XXXXXX2254,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+101,LENDER_A,XXXXXX4207,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+102,LENDER_A,XXXXXX9693,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+103,LENDER_A,XXXXXX6512,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+104,LENDER_A,XXXXXX9784,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+105,LENDER_A,XXXXXX8720,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+106,LENDER_A,XXXXXX2761,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+107,LENDER_A,XXXXXX8002,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+108,LENDER_A,XXXXXX0191,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+109,LENDER_A,XXXXXX9425,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+110,LENDER_A,XXXXXX9498,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+111,LENDER_A,XXXXXX4562,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+112,LENDER_A,XXXXXX9148,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+114,LENDER_A,XXXXXX5003,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:03
+115,LENDER_A,XXXXXX2739,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+116,LENDER_A,XXXXXX8583,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+118,LENDER_A,XXXXXX4008,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+120,LENDER_A,XXXXXX0983,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+121,LENDER_A,XXXXXX2841,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+122,LENDER_A,XXXXXX1723,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+124,LENDER_A,XXXXXX3325,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:03
+125,LENDER_A,XXXXXX7800,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+126,LENDER_A,XXXXXX1922,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+127,LENDER_A,XXXXXX0002,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+128,LENDER_A,XXXXXX1613,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+129,LENDER_A,XXXXXX1213,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+130,LENDER_A,XXXXXX4055,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+131,LENDER_A,XXXXXX6815,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:03; 3 attempts recorded, 2 placed"
+132,LENDER_A,XXXXXX2608,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+133,LENDER_A,XXXXXX2795,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+135,LENDER_A,XXXXXX1605,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+136,LENDER_A,XXXXXX3728,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+137,LENDER_A,XXXXXX7852,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+139,LENDER_A,XXXXXX5235,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+140,LENDER_A,XXXXXX2446,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+141,LENDER_A,XXXXXX0066,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+142,LENDER_A,XXXXXX9603,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:03; 3 attempts recorded, 2 placed"
+143,LENDER_A,XXXXXX1765,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+144,LENDER_A,XXXXXX7709,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+145,LENDER_A,XXXXXX0483,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+146,LENDER_A,XXXXXX3780,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+147,LENDER_A,XXXXXX8195,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+148,LENDER_A,XXXXXX6659,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+149,LENDER_A,XXXXXX7322,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+150,LENDER_A,XXXXXX7482,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:15; 4 attempts recorded, 2 placed"
+151,LENDER_A,XXXXXX7045,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+152,LENDER_A,XXXXXX5246,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+153,LENDER_A,XXXXXX0031,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+154,LENDER_A,XXXXXX7523,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+155,LENDER_A,XXXXXX3738,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+156,LENDER_A,XXXXXX2778,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+157,LENDER_A,XXXXXX8902,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+158,LENDER_A,XXXXXX6125,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:09; 3 attempts recorded, 2 placed"
+159,LENDER_A,XXXXXX7203,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+160,LENDER_A,XXXXXX8346,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:09; 3 attempts recorded, 2 placed"
+161,LENDER_A,XXXXXX7658,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+162,LENDER_A,XXXXXX5429,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+163,LENDER_A,XXXXXX6410,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+164,LENDER_A,XXXXXX6929,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+165,LENDER_A,XXXXXX6105,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+166,LENDER_A,XXXXXX5069,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+167,LENDER_A,XXXXXX9671,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+168,LENDER_A,XXXXXX1173,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+169,LENDER_A,XXXXXX1270,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+170,LENDER_A,XXXXXX1487,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+171,LENDER_A,XXXXXX1644,1,attempts_used_without_ring,"2 attempts recorded, 1 placed"
+172,LENDER_A,XXXXXX7722,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+173,LENDER_A,XXXXXX9544,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+174,LENDER_A,XXXXXX4963,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+175,LENDER_A,XXXXXX5446,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+176,LENDER_A,XXXXXX8758,2,attempts_used_without_ring,"4 attempts recorded, 2 placed"
+177,LENDER_A,XXXXXX9067,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+178,LENDER_A,XXXXXX8513,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+179,LENDER_A,XXXXXX9333,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:04
+181,LENDER_A,XXXXXX5905,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+182,LENDER_A,XXXXXX7993,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+183,LENDER_A,XXXXXX4053,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+184,LENDER_A,XXXXXX7719,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+185,LENDER_A,XXXXXX8627,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+186,LENDER_A,XXXXXX0800,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:04
+187,LENDER_A,XXXXXX3499,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+188,LENDER_A,XXXXXX5762,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+190,LENDER_A,XXXXXX5371,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+191,LENDER_A,XXXXXX2724,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+192,LENDER_A,XXXXXX5247,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:04
+193,LENDER_A,XXXXXX3874,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:04
+194,LENDER_A,XXXXXX1646,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+195,LENDER_A,XXXXXX8270,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+196,LENDER_A,XXXXXX4922,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+197,LENDER_A,XXXXXX9742,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+198,LENDER_A,XXXXXX1860,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 3 attempts recorded, 2 placed"
+199,LENDER_A,XXXXXX7243,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+200,LENDER_A,XXXXXX0587,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+201,LENDER_A,XXXXXX0417,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+202,LENDER_A,XXXXXX1392,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:41; 4 attempts recorded, 2 placed"
+203,LENDER_A,XXXXXX3409,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+204,LENDER_A,XXXXXX2041,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+205,LENDER_A,XXXXXX6289,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+206,LENDER_A,XXXXXX6699,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:18; 3 attempts recorded, 2 placed"
+207,LENDER_A,XXXXXX5695,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+208,LENDER_A,XXXXXX6051,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:18; 3 attempts recorded, 2 placed"
+209,LENDER_A,XXXXXX3266,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+210,LENDER_A,XXXXXX8091,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+211,LENDER_A,XXXXXX1452,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+212,LENDER_A,XXXXXX8271,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+213,LENDER_A,XXXXXX1847,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:18; 3 attempts recorded, 2 placed"
+214,LENDER_A,XXXXXX8497,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+215,LENDER_A,XXXXXX8696,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+216,LENDER_A,XXXXXX4434,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+217,LENDER_A,XXXXXX0867,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:18; 3 attempts recorded, 2 placed"
+218,LENDER_A,XXXXXX2399,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+219,LENDER_A,XXXXXX0689,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+220,LENDER_A,XXXXXX9167,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+221,LENDER_A,XXXXXX9650,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+222,LENDER_A,XXXXXX6969,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+223,LENDER_A,XXXXXX6000,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+224,LENDER_A,XXXXXX6886,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+225,LENDER_A,XXXXXX1831,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+226,LENDER_A,XXXXXX6767,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+227,LENDER_A,XXXXXX5148,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+228,LENDER_A,XXXXXX4838,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+229,LENDER_A,XXXXXX9060,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+230,LENDER_A,XXXXXX0032,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+231,LENDER_A,XXXXXX3691,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+232,LENDER_A,XXXXXX2877,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:24; 3 attempts recorded, 2 placed"
+233,LENDER_A,XXXXXX5420,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+234,LENDER_A,XXXXXX6003,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+235,LENDER_A,XXXXXX3029,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+236,LENDER_A,XXXXXX7136,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+237,LENDER_A,XXXXXX1225,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:24; 3 attempts recorded, 2 placed"
+238,LENDER_A,XXXXXX5865,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+239,LENDER_A,XXXXXX3745,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+240,LENDER_A,XXXXXX2134,2,called_twice_within_10_min;called_after_promise_to_pay;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:42; 4 attempts recorded, 2 placed"
+241,LENDER_A,XXXXXX5366,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+242,LENDER_A,XXXXXX2497,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+243,LENDER_A,XXXXXX2181,2,called_twice_within_10_min;attempts_used_without_ring,"1 repeat call(s) <10 min apart; 4 attempts recorded, 2 placed"
+244,LENDER_A,XXXXXX6123,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+245,LENDER_A,XXXXXX3141,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+246,LENDER_A,XXXXXX2420,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+247,LENDER_A,XXXXXX1241,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+248,LENDER_A,XXXXXX6342,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:24; 3 attempts recorded, 2 placed"
+249,LENDER_A,XXXXXX7846,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+250,LENDER_A,XXXXXX0310,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+251,LENDER_A,XXXXXX4815,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+252,LENDER_A,XXXXXX6827,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+253,LENDER_A,XXXXXX8430,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+254,LENDER_A,XXXXXX2773,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+255,LENDER_A,XXXXXX2993,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+256,LENDER_A,XXXXXX6314,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+257,LENDER_A,XXXXXX3147,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+258,LENDER_A,XXXXXX2810,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+259,LENDER_A,XXXXXX7673,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+260,LENDER_A,XXXXXX3120,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+261,LENDER_A,XXXXXX1495,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+262,LENDER_A,XXXXXX5430,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+263,LENDER_A,XXXXXX7249,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+264,LENDER_A,XXXXXX1077,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:19
+265,LENDER_A,XXXXXX2410,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+266,LENDER_A,XXXXXX6407,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+267,LENDER_A,XXXXXX8768,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+268,LENDER_A,XXXXXX4996,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:19
+269,LENDER_A,XXXXXX3712,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+270,LENDER_A,XXXXXX9764,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+271,LENDER_A,XXXXXX1384,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+272,LENDER_A,XXXXXX8991,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+273,LENDER_A,XXXXXX8176,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+274,LENDER_A,XXXXXX9063,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+275,LENDER_A,XXXXXX1261,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:19
+276,LENDER_A,XXXXXX0413,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+277,LENDER_A,XXXXXX1585,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+278,LENDER_A,XXXXXX0971,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+279,LENDER_A,XXXXXX4629,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+280,LENDER_A,XXXXXX7870,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+282,LENDER_A,XXXXXX9903,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+283,LENDER_A,XXXXXX5059,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+284,LENDER_A,XXXXXX2246,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+285,LENDER_A,XXXXXX9208,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+286,LENDER_A,XXXXXX2145,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+287,LENDER_A,XXXXXX5578,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+288,LENDER_A,XXXXXX7676,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+290,LENDER_A,XXXXXX5756,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+291,LENDER_A,XXXXXX2430,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+292,LENDER_A,XXXXXX1330,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+293,LENDER_A,XXXXXX0348,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+294,LENDER_A,XXXXXX6952,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+295,LENDER_A,XXXXXX6470,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+296,LENDER_A,XXXXXX2102,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+297,LENDER_A,XXXXXX8982,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:20
+298,LENDER_A,XXXXXX4878,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+299,LENDER_A,XXXXXX8715,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+300,LENDER_A,XXXXXX0883,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+301,LENDER_A,XXXXXX8053,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+302,LENDER_A,XXXXXX0101,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+303,LENDER_A,XXXXXX3040,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+304,LENDER_A,XXXXXX4473,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+305,LENDER_A,XXXXXX5073,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+306,LENDER_A,XXXXXX3507,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+307,LENDER_A,XXXXXX2428,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+308,LENDER_A,XXXXXX6509,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+309,LENDER_A,XXXXXX3961,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+310,LENDER_A,XXXXXX8602,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+311,LENDER_A,XXXXXX7153,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+312,LENDER_A,XXXXXX0380,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+313,LENDER_A,XXXXXX8485,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+314,LENDER_A,XXXXXX2666,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+315,LENDER_A,XXXXXX3311,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+316,LENDER_A,XXXXXX5790,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:22
+317,LENDER_A,XXXXXX6516,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+318,LENDER_A,XXXXXX4475,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+319,LENDER_A,XXXXXX5838,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:22
+320,LENDER_A,XXXXXX5656,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+321,LENDER_A,XXXXXX8847,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+322,LENDER_A,XXXXXX2820,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:22
+323,LENDER_A,XXXXXX5640,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+324,LENDER_A,XXXXXX4845,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+325,LENDER_A,XXXXXX3264,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+326,LENDER_A,XXXXXX6694,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+327,LENDER_A,XXXXXX5135,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+328,LENDER_A,XXXXXX0199,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+329,LENDER_A,XXXXXX6728,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+330,LENDER_A,XXXXXX5671,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+331,LENDER_A,XXXXXX3970,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+332,LENDER_A,XXXXXX6025,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:22
+333,LENDER_A,XXXXXX4156,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+334,LENDER_A,XXXXXX4366,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+335,LENDER_A,XXXXXX5779,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+336,LENDER_A,XXXXXX0816,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+337,LENDER_A,XXXXXX3997,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+338,LENDER_A,XXXXXX0219,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+339,LENDER_A,XXXXXX3822,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+340,LENDER_A,XXXXXX6347,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+341,LENDER_A,XXXXXX3958,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+342,LENDER_A,XXXXXX6056,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+343,LENDER_A,XXXXXX2656,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+344,LENDER_A,XXXXXX4750,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+345,LENDER_A,XXXXXX8132,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+346,LENDER_A,XXXXXX1053,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+347,LENDER_A,XXXXXX3552,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+348,LENDER_A,XXXXXX2967,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+349,LENDER_A,XXXXXX6951,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+350,LENDER_A,XXXXXX4241,2,called_twice_within_10_min;called_after_promise_to_pay,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 08:23
+351,LENDER_A,XXXXXX1573,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+352,LENDER_A,XXXXXX4683,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+353,LENDER_A,XXXXXX0793,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+354,LENDER_A,XXXXXX9814,2,called_twice_within_10_min,1 repeat call(s) <10 min apart
+355,LENDER_A,XXXXXX8031,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+356,LENDER_A,XXXXXX5179,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+357,LENDER_A,XXXXXX2822,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+358,LENDER_A,XXXXXX7078,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:32; 3 attempts recorded, 2 placed"
+359,LENDER_A,XXXXXX1592,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:32; 3 attempts recorded, 2 placed"
+360,LENDER_A,XXXXXX2668,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+361,LENDER_A,XXXXXX3978,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+362,LENDER_A,XXXXXX6135,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+363,LENDER_A,XXXXXX1766,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+364,LENDER_A,XXXXXX5679,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+365,LENDER_A,XXXXXX8313,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+366,LENDER_A,XXXXXX2359,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+367,LENDER_A,XXXXXX6800,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:33; 3 attempts recorded, 2 placed"
+368,LENDER_A,XXXXXX8862,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+369,LENDER_A,XXXXXX4546,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+370,LENDER_A,XXXXXX8674,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+371,LENDER_A,XXXXXX0423,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+372,LENDER_A,XXXXXX3480,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:33; 3 attempts recorded, 2 placed"
+373,LENDER_A,XXXXXX5297,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+374,LENDER_A,XXXXXX4824,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+375,LENDER_A,XXXXXX7395,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+376,LENDER_A,XXXXXX7413,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+377,LENDER_A,XXXXXX4878,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+378,LENDER_A,XXXXXX1470,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+379,LENDER_A,XXXXXX3181,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+380,LENDER_A,XXXXXX6566,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+381,LENDER_A,XXXXXX4235,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:34; 3 attempts recorded, 2 placed"
+382,LENDER_A,XXXXXX6639,2,called_after_promise_to_pay;attempts_used_without_ring,"1 call(s) after PTP at 08:34; 3 attempts recorded, 2 placed"
+383,LENDER_A,XXXXXX0642,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+384,LENDER_A,XXXXXX9334,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+385,LENDER_A,XXXXXX1530,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+386,LENDER_A,XXXXXX8900,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+387,LENDER_A,XXXXXX8933,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+388,LENDER_A,XXXXXX0846,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+389,LENDER_A,XXXXXX6896,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+390,LENDER_A,XXXXXX9267,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+391,LENDER_A,XXXXXX2431,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+392,LENDER_A,XXXXXX4090,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+393,LENDER_A,XXXXXX5295,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+394,LENDER_A,XXXXXX7151,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+395,LENDER_A,XXXXXX2189,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+396,LENDER_A,XXXXXX4866,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+397,LENDER_A,XXXXXX8600,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+398,LENDER_A,XXXXXX5987,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+399,LENDER_A,XXXXXX1923,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+400,LENDER_A,XXXXXX7263,2,attempts_used_without_ring,"3 attempts recorded, 2 placed"
+417,LENDER_A,XXXXXX9164,2,called_after_promise_to_pay,1 call(s) after PTP at 08:51
+421,LENDER_A,XXXXXX4202,2,called_after_promise_to_pay,1 call(s) after PTP at 08:52
+435,LENDER_A,XXXXXX9337,2,called_after_promise_to_pay,1 call(s) after PTP at 08:52
+441,LENDER_A,XXXXXX4891,2,called_after_promise_to_pay,1 call(s) after PTP at 08:53
+443,LENDER_A,XXXXXX8410,2,called_after_promise_to_pay,1 call(s) after PTP at 08:53
+446,LENDER_A,XXXXXX2696,2,called_after_promise_to_pay,1 call(s) after PTP at 08:53
+447,LENDER_A,XXXXXX5652,2,called_after_promise_to_pay,1 call(s) after PTP at 08:53
+458,LENDER_A,XXXXXX4220,2,called_after_promise_to_pay,1 call(s) after PTP at 08:55
+469,LENDER_A,XXXXXX0395,2,called_after_promise_to_pay,1 call(s) after PTP at 08:55
+470,LENDER_A,XXXXXX4545,2,called_after_promise_to_pay,1 call(s) after PTP at 08:55
+482,LENDER_A,XXXXXX2832,2,called_after_promise_to_pay,1 call(s) after PTP at 08:57
+483,LENDER_A,XXXXXX4363,2,called_after_promise_to_pay,1 call(s) after PTP at 08:57
+485,LENDER_A,XXXXXX9346,2,called_after_promise_to_pay,1 call(s) after PTP at 08:57
+494,LENDER_A,XXXXXX7458,2,called_after_promise_to_pay,1 call(s) after PTP at 08:57
+496,LENDER_A,XXXXXX0454,4,over_daily_attempt_cap,4 calls placed (cap 3)
+497,LENDER_A,XXXXXX2243,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:16; 4 calls placed (cap 3)
+498,LENDER_A,XXXXXX8126,4,over_daily_attempt_cap,4 calls placed (cap 3)
+499,LENDER_A,XXXXXX2401,4,over_daily_attempt_cap,4 calls placed (cap 3)
+500,LENDER_A,XXXXXX7212,4,over_daily_attempt_cap,4 calls placed (cap 3)
+501,LENDER_A,XXXXXX6647,4,over_daily_attempt_cap,4 calls placed (cap 3)
+502,LENDER_A,XXXXXX0789,4,over_daily_attempt_cap,4 calls placed (cap 3)
+504,LENDER_A,XXXXXX2088,4,over_daily_attempt_cap,4 calls placed (cap 3)
+506,LENDER_A,XXXXXX5584,2,called_after_promise_to_pay,1 call(s) after PTP at 08:57
+508,LENDER_A,XXXXXX1921,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:17; 4 calls placed (cap 3)
+509,LENDER_A,XXXXXX7510,4,over_daily_attempt_cap,4 calls placed (cap 3)
+510,LENDER_A,XXXXXX8886,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 08:58; 4 calls placed (cap 3)
+512,LENDER_A,XXXXXX7701,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:18; 4 calls placed (cap 3)
+513,LENDER_A,XXXXXX5922,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+514,LENDER_A,XXXXXX7344,3,called_after_promise_to_pay,2 call(s) after PTP at 08:59
+515,LENDER_A,XXXXXX9731,4,over_daily_attempt_cap,4 calls placed (cap 3)
+516,LENDER_A,XXXXXX8342,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:19; 4 calls placed (cap 3)
+518,LENDER_A,XXXXXX1561,4,over_daily_attempt_cap,4 calls placed (cap 3)
+520,LENDER_A,XXXXXX7382,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:00; 4 calls placed (cap 3)
+521,LENDER_A,XXXXXX1603,4,over_daily_attempt_cap,4 calls placed (cap 3)
+522,LENDER_A,XXXXXX4139,4,over_daily_attempt_cap,4 calls placed (cap 3)
+523,LENDER_A,XXXXXX0865,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:20; 4 calls placed (cap 3)
+524,LENDER_A,XXXXXX1314,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+525,LENDER_A,XXXXXX6148,4,called_twice_within_10_min;called_after_promise_to_pay;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 09:29; 4 calls placed (cap 3)
+526,LENDER_A,XXXXXX8625,4,over_daily_attempt_cap,4 calls placed (cap 3)
+527,LENDER_A,XXXXXX2222,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:00; 4 calls placed (cap 3)
+528,LENDER_A,XXXXXX1876,4,called_twice_within_10_min;called_after_promise_to_pay;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 2 call(s) after PTP at 09:21; 4 calls placed (cap 3)
+529,LENDER_A,XXXXXX0353,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+530,LENDER_A,XXXXXX3078,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+531,LENDER_A,XXXXXX5151,4,called_twice_within_10_min;called_after_promise_to_pay;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 1 call(s) after PTP at 09:31; 4 calls placed (cap 3)
+532,LENDER_A,XXXXXX4651,4,called_twice_within_10_min;called_after_promise_to_pay;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 3 call(s) after PTP at 09:01; 4 calls placed (cap 3)
+533,LENDER_A,XXXXXX0480,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+534,LENDER_A,XXXXXX3364,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:01; 4 calls placed (cap 3)
+535,LENDER_A,XXXXXX3618,4,over_daily_attempt_cap,4 calls placed (cap 3)
+536,LENDER_A,XXXXXX6661,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:21; 4 calls placed (cap 3)
+537,LENDER_A,XXXXXX6874,4,over_daily_attempt_cap,4 calls placed (cap 3)
+538,LENDER_A,XXXXXX7221,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+539,LENDER_A,XXXXXX1530,4,over_daily_attempt_cap,4 calls placed (cap 3)
+540,LENDER_A,XXXXXX2772,4,over_daily_attempt_cap,4 calls placed (cap 3)
+541,LENDER_A,XXXXXX1161,4,over_daily_attempt_cap,4 calls placed (cap 3)
+542,LENDER_A,XXXXXX5897,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 09:32; 4 calls placed (cap 3)
+543,LENDER_A,XXXXXX2558,4,over_daily_attempt_cap,4 calls placed (cap 3)
+544,LENDER_A,XXXXXX0669,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+545,LENDER_A,XXXXXX8738,4,over_daily_attempt_cap,4 calls placed (cap 3)
+546,LENDER_A,XXXXXX7537,4,called_twice_within_10_min;called_after_promise_to_pay;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 3 call(s) after PTP at 09:02; 4 calls placed (cap 3)
+547,LENDER_A,XXXXXX6450,4,over_daily_attempt_cap,4 calls placed (cap 3)
+548,LENDER_A,XXXXXX9843,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:23; 4 calls placed (cap 3)
+549,LENDER_A,XXXXXX3470,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:23; 4 calls placed (cap 3)
+550,LENDER_A,XXXXXX2225,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+551,LENDER_A,XXXXXX6325,4,over_daily_attempt_cap,4 calls placed (cap 3)
+552,LENDER_A,XXXXXX4066,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:23; 4 calls placed (cap 3)
+553,LENDER_A,XXXXXX0933,4,over_daily_attempt_cap,4 calls placed (cap 3)
+554,LENDER_A,XXXXXX3379,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:02; 4 calls placed (cap 3)
+556,LENDER_A,XXXXXX1563,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+557,LENDER_A,XXXXXX8447,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:02; 4 calls placed (cap 3)
+558,LENDER_A,XXXXXX9297,4,over_daily_attempt_cap,4 calls placed (cap 3)
+559,LENDER_A,XXXXXX7301,4,called_twice_within_10_min;over_daily_attempt_cap,1 repeat call(s) <10 min apart; 4 calls placed (cap 3)
+560,LENDER_A,XXXXXX7458,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 09:34; 4 calls placed (cap 3)
+561,LENDER_A,XXXXXX4833,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 09:34; 4 calls placed (cap 3)
+562,LENDER_A,XXXXXX4195,4,over_daily_attempt_cap,4 calls placed (cap 3)
+563,LENDER_A,XXXXXX2605,4,over_daily_attempt_cap,4 calls placed (cap 3)
+564,LENDER_A,XXXXXX6432,4,over_daily_attempt_cap,4 calls placed (cap 3)
+565,LENDER_A,XXXXXX6078,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:04; 4 calls placed (cap 3)
+566,LENDER_A,XXXXXX8292,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 09:36; 4 calls placed (cap 3)
+567,LENDER_A,XXXXXX1244,4,over_daily_attempt_cap,4 calls placed (cap 3)
+568,LENDER_A,XXXXXX9257,4,over_daily_attempt_cap,4 calls placed (cap 3)
+569,LENDER_A,XXXXXX0982,4,over_daily_attempt_cap,4 calls placed (cap 3)
+570,LENDER_A,XXXXXX7178,4,over_daily_attempt_cap,4 calls placed (cap 3)
+571,LENDER_A,XXXXXX5511,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:25; 4 calls placed (cap 3)
+572,LENDER_A,XXXXXX1379,4,over_daily_attempt_cap,4 calls placed (cap 3)
+573,LENDER_A,XXXXXX8799,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 09:38; 4 calls placed (cap 3)
+574,LENDER_A,XXXXXX4483,4,over_daily_attempt_cap,4 calls placed (cap 3)
+575,LENDER_A,XXXXXX5785,4,over_daily_attempt_cap,4 calls placed (cap 3)
+576,LENDER_A,XXXXXX5762,4,over_daily_attempt_cap,4 calls placed (cap 3)
+578,LENDER_A,XXXXXX9356,3,called_twice_within_10_min,1 repeat call(s) <10 min apart
+579,LENDER_A,XXXXXX2241,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:05; 4 calls placed (cap 3)
+580,LENDER_A,XXXXXX2825,4,over_daily_attempt_cap,4 calls placed (cap 3)
+581,LENDER_A,XXXXXX3279,4,over_daily_attempt_cap,4 calls placed (cap 3)
+582,LENDER_A,XXXXXX7091,4,over_daily_attempt_cap,4 calls placed (cap 3)
+583,LENDER_A,XXXXXX5517,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 09:39; 4 calls placed (cap 3)
+584,LENDER_A,XXXXXX9033,4,over_daily_attempt_cap,4 calls placed (cap 3)
+585,LENDER_A,XXXXXX4047,4,over_daily_attempt_cap,4 calls placed (cap 3)
+586,LENDER_A,XXXXXX5177,4,over_daily_attempt_cap,4 calls placed (cap 3)
+587,LENDER_A,XXXXXX8634,4,over_daily_attempt_cap,4 calls placed (cap 3)
+589,LENDER_A,XXXXXX8811,4,over_daily_attempt_cap,4 calls placed (cap 3)
+590,LENDER_A,XXXXXX7246,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:06; 4 calls placed (cap 3)
+591,LENDER_A,XXXXXX5893,4,over_daily_attempt_cap,4 calls placed (cap 3)
+592,LENDER_A,XXXXXX4821,4,over_daily_attempt_cap,4 calls placed (cap 3)
+593,LENDER_A,XXXXXX8611,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:27; 4 calls placed (cap 3)
+594,LENDER_A,XXXXXX3635,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:06; 4 calls placed (cap 3)
+595,LENDER_A,XXXXXX0743,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 09:30; 4 calls placed (cap 3)
+596,LENDER_A,XXXXXX8262,4,over_daily_attempt_cap,4 calls placed (cap 3)
+597,LENDER_A,XXXXXX9749,4,over_daily_attempt_cap,4 calls placed (cap 3)
+598,LENDER_A,XXXXXX6527,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 09:40; 4 calls placed (cap 3)
+599,LENDER_A,XXXXXX8398,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:07; 4 calls placed (cap 3)
+600,LENDER_A,XXXXXX5091,4,over_daily_attempt_cap,4 calls placed (cap 3)
+602,LENDER_A,XXXXXX7954,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:35; 4 calls placed (cap 3)
+603,LENDER_A,XXXXXX3515,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:41; 4 calls placed (cap 3)
+604,LENDER_A,XXXXXX4993,4,over_daily_attempt_cap,4 calls placed (cap 3)
+605,LENDER_A,XXXXXX8014,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:19; 4 calls placed (cap 3)
+606,LENDER_A,XXXXXX1412,4,over_daily_attempt_cap,4 calls placed (cap 3)
+607,LENDER_A,XXXXXX3584,4,over_daily_attempt_cap,4 calls placed (cap 3)
+608,LENDER_A,XXXXXX8587,4,over_daily_attempt_cap,4 calls placed (cap 3)
+609,LENDER_A,XXXXXX7754,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:38; 4 calls placed (cap 3)
+610,LENDER_A,XXXXXX9837,4,over_daily_attempt_cap,4 calls placed (cap 3)
+612,LENDER_A,XXXXXX7601,4,over_daily_attempt_cap,4 calls placed (cap 3)
+613,LENDER_A,XXXXXX6981,4,over_daily_attempt_cap,4 calls placed (cap 3)
+614,LENDER_A,XXXXXX1909,4,over_daily_attempt_cap,4 calls placed (cap 3)
+616,LENDER_A,XXXXXX9508,4,over_daily_attempt_cap,4 calls placed (cap 3)
+617,LENDER_A,XXXXXX6877,4,over_daily_attempt_cap,4 calls placed (cap 3)
+618,LENDER_A,XXXXXX3232,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:09; 4 calls placed (cap 3)
+619,LENDER_A,XXXXXX2027,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:41; 4 calls placed (cap 3)
+620,LENDER_A,XXXXXX1632,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:15; 4 calls placed (cap 3)
+621,LENDER_A,XXXXXX6080,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:41; 4 calls placed (cap 3)
+622,LENDER_A,XXXXXX0106,4,over_daily_attempt_cap,4 calls placed (cap 3)
+623,LENDER_A,XXXXXX0646,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:17; 4 calls placed (cap 3)
+624,LENDER_A,XXXXXX1617,4,over_daily_attempt_cap,4 calls placed (cap 3)
+625,LENDER_A,XXXXXX0969,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:43; 4 calls placed (cap 3)
+626,LENDER_A,XXXXXX1499,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:18; 4 calls placed (cap 3)
+627,LENDER_A,XXXXXX0678,4,over_daily_attempt_cap,4 calls placed (cap 3)
+628,LENDER_A,XXXXXX0250,4,over_daily_attempt_cap,4 calls placed (cap 3)
+629,LENDER_A,XXXXXX9599,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:43; 4 calls placed (cap 3)
+630,LENDER_A,XXXXXX7284,4,over_daily_attempt_cap,4 calls placed (cap 3)
+631,LENDER_A,XXXXXX0681,4,over_daily_attempt_cap,4 calls placed (cap 3)
+632,LENDER_A,XXXXXX0917,4,over_daily_attempt_cap,4 calls placed (cap 3)
+633,LENDER_A,XXXXXX0041,4,over_daily_attempt_cap,4 calls placed (cap 3)
+634,LENDER_A,XXXXXX2974,4,over_daily_attempt_cap,4 calls placed (cap 3)
+635,LENDER_A,XXXXXX3013,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:44; 4 calls placed (cap 3)
+636,LENDER_A,XXXXXX2711,4,over_daily_attempt_cap,4 calls placed (cap 3)
+637,LENDER_A,XXXXXX6123,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:42; 4 calls placed (cap 3)
+638,LENDER_A,XXXXXX3396,4,over_daily_attempt_cap,4 calls placed (cap 3)
+639,LENDER_A,XXXXXX6441,4,over_daily_attempt_cap,4 calls placed (cap 3)
+640,LENDER_A,XXXXXX6911,4,over_daily_attempt_cap,4 calls placed (cap 3)
+641,LENDER_A,XXXXXX6138,4,over_daily_attempt_cap,4 calls placed (cap 3)
+643,LENDER_A,XXXXXX7749,4,over_daily_attempt_cap,4 calls placed (cap 3)
+644,LENDER_A,XXXXXX6048,4,over_daily_attempt_cap,4 calls placed (cap 3)
+645,LENDER_A,XXXXXX1134,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:22; 4 calls placed (cap 3)
+646,LENDER_A,XXXXXX6131,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:47; 4 calls placed (cap 3)
+647,LENDER_A,XXXXXX6239,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:47; 4 calls placed (cap 3)
+648,LENDER_A,XXXXXX7079,4,over_daily_attempt_cap,4 calls placed (cap 3)
+649,LENDER_A,XXXXXX3374,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:23; 4 calls placed (cap 3)
+650,LENDER_A,XXXXXX3162,4,over_daily_attempt_cap,4 calls placed (cap 3)
+651,LENDER_A,XXXXXX3101,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:23; 4 calls placed (cap 3)
+653,LENDER_A,XXXXXX3454,4,over_daily_attempt_cap,4 calls placed (cap 3)
+654,LENDER_A,XXXXXX5007,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:55; 4 calls placed (cap 3)
+655,LENDER_A,XXXXXX3587,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:50; 4 calls placed (cap 3)
+656,LENDER_A,XXXXXX8657,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:46; 4 calls placed (cap 3)
+657,LENDER_A,XXXXXX3570,4,over_daily_attempt_cap,4 calls placed (cap 3)
+658,LENDER_A,XXXXXX7923,4,over_daily_attempt_cap,4 calls placed (cap 3)
+659,LENDER_A,XXXXXX9226,4,over_daily_attempt_cap,4 calls placed (cap 3)
+660,LENDER_A,XXXXXX8647,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:47; 4 calls placed (cap 3)
+661,LENDER_A,XXXXXX5364,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:47; 4 calls placed (cap 3)
+662,LENDER_A,XXXXXX3515,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:47; 4 calls placed (cap 3)
+663,LENDER_A,XXXXXX7745,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:48; 4 calls placed (cap 3)
+664,LENDER_A,XXXXXX2775,4,over_daily_attempt_cap,4 calls placed (cap 3)
+665,LENDER_A,XXXXXX0383,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:28; 4 calls placed (cap 3)
+666,LENDER_A,XXXXXX3687,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:50; 4 calls placed (cap 3)
+667,LENDER_A,XXXXXX7288,4,over_daily_attempt_cap,4 calls placed (cap 3)
+668,LENDER_A,XXXXXX3957,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:50; 4 calls placed (cap 3)
+669,LENDER_A,XXXXXX7338,4,over_daily_attempt_cap,4 calls placed (cap 3)
+670,LENDER_A,XXXXXX1385,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:50; 4 calls placed (cap 3)
+671,LENDER_A,XXXXXX7745,4,over_daily_attempt_cap,4 calls placed (cap 3)
+672,LENDER_A,XXXXXX5963,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:52; 4 calls placed (cap 3)
+673,LENDER_A,XXXXXX7794,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:50; 4 calls placed (cap 3)
+674,LENDER_A,XXXXXX2733,4,over_daily_attempt_cap,4 calls placed (cap 3)
+676,LENDER_A,XXXXXX7722,4,over_daily_attempt_cap,4 calls placed (cap 3)
+677,LENDER_A,XXXXXX3175,4,over_daily_attempt_cap,4 calls placed (cap 3)
+678,LENDER_A,XXXXXX2015,4,over_daily_attempt_cap,4 calls placed (cap 3)
+679,LENDER_A,XXXXXX1773,4,over_daily_attempt_cap,4 calls placed (cap 3)
+680,LENDER_A,XXXXXX7205,4,over_daily_attempt_cap,4 calls placed (cap 3)
+681,LENDER_A,XXXXXX5889,4,over_daily_attempt_cap,4 calls placed (cap 3)
+683,LENDER_A,XXXXXX8586,4,over_daily_attempt_cap,4 calls placed (cap 3)
+684,LENDER_A,XXXXXX0516,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:55; 4 calls placed (cap 3)
+685,LENDER_A,XXXXXX9020,4,over_daily_attempt_cap,4 calls placed (cap 3)
+686,LENDER_A,XXXXXX7761,4,over_daily_attempt_cap,4 calls placed (cap 3)
+687,LENDER_A,XXXXXX0631,4,over_daily_attempt_cap,4 calls placed (cap 3)
+688,LENDER_A,XXXXXX6638,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:32; 4 calls placed (cap 3)
+689,LENDER_A,XXXXXX1792,4,over_daily_attempt_cap,4 calls placed (cap 3)
+690,LENDER_A,XXXXXX6928,4,called_after_promise_to_pay;over_daily_attempt_cap,1 call(s) after PTP at 10:58; 4 calls placed (cap 3)
+691,LENDER_A,XXXXXX4892,4,called_after_promise_to_pay;over_daily_attempt_cap,2 call(s) after PTP at 10:32; 4 calls placed (cap 3)
+692,LENDER_A,XXXXXX4739,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:53; 4 calls placed (cap 3)
+693,LENDER_A,XXXXXX6467,4,over_daily_attempt_cap,4 calls placed (cap 3)
+694,LENDER_A,XXXXXX5364,4,over_daily_attempt_cap,4 calls placed (cap 3)
+695,LENDER_A,XXXXXX2258,4,over_daily_attempt_cap,4 calls placed (cap 3)
+696,LENDER_A,XXXXXX1487,4,over_daily_attempt_cap,4 calls placed (cap 3)
+697,LENDER_A,XXXXXX1900,4,over_daily_attempt_cap,4 calls placed (cap 3)
+698,LENDER_A,XXXXXX3785,4,over_daily_attempt_cap,4 calls placed (cap 3)
+699,LENDER_A,XXXXXX4139,4,called_after_promise_to_pay;over_daily_attempt_cap,3 call(s) after PTP at 09:54; 4 calls placed (cap 3)
+701,LENDER_A,XXXXXX8429,3,called_after_promise_to_pay,2 call(s) after PTP at 11:02
+706,LENDER_A,XXXXXX9718,3,called_after_promise_to_pay,1 call(s) after PTP at 12:20
+713,LENDER_A,XXXXXX2289,3,called_after_promise_to_pay,2 call(s) after PTP at 11:07
+714,LENDER_A,XXXXXX7056,3,called_after_promise_to_pay,2 call(s) after PTP at 11:07
+719,LENDER_A,XXXXXX3335,3,called_after_promise_to_pay,2 call(s) after PTP at 11:09
+720,LENDER_A,XXXXXX4869,3,called_after_promise_to_pay,2 call(s) after PTP at 11:09
+725,LENDER_A,XXXXXX8018,3,called_after_promise_to_pay,2 call(s) after PTP at 11:11
+726,LENDER_A,XXXXXX4056,3,called_after_promise_to_pay,1 call(s) after PTP at 12:34
+736,LENDER_A,XXXXXX9672,3,called_after_promise_to_pay,1 call(s) after PTP at 12:40
+737,LENDER_A,XXXXXX5393,3,called_after_promise_to_pay,2 call(s) after PTP at 11:13
+743,LENDER_A,XXXXXX4870,3,called_after_promise_to_pay,2 call(s) after PTP at 11:16
+746,LENDER_A,XXXXXX8012,3,called_after_promise_to_pay,2 call(s) after PTP at 11:17
+747,LENDER_A,XXXXXX6287,3,called_after_promise_to_pay,1 call(s) after PTP at 12:50
+753,LENDER_A,XXXXXX1320,3,called_after_promise_to_pay,1 call(s) after PTP at 12:54
+755,LENDER_A,XXXXXX2084,3,called_after_promise_to_pay,2 call(s) after PTP at 11:20
+757,LENDER_A,XXXXXX3996,3,called_after_promise_to_pay,1 call(s) after PTP at 12:57
+760,LENDER_A,XXXXXX4228,3,called_after_promise_to_pay,1 call(s) after PTP at 12:59
+762,LENDER_A,XXXXXX1999,3,called_after_promise_to_pay,2 call(s) after PTP at 11:24
+773,LENDER_A,XXXXXX4111,2,called_after_promise_to_pay,1 call(s) after PTP at 11:27
+777,LENDER_A,XXXXXX0238,2,called_after_promise_to_pay,1 call(s) after PTP at 11:28
+778,LENDER_A,XXXXXX6472,2,called_after_promise_to_pay,1 call(s) after PTP at 11:28
+786,LENDER_A,XXXXXX2939,2,called_after_promise_to_pay,1 call(s) after PTP at 11:33
+788,LENDER_A,XXXXXX3197,2,called_after_promise_to_pay,1 call(s) after PTP at 11:33
+789,LENDER_A,XXXXXX2095,2,called_after_promise_to_pay,1 call(s) after PTP at 11:33
+797,LENDER_A,XXXXXX9800,2,called_after_promise_to_pay,1 call(s) after PTP at 11:36
+798,LENDER_A,XXXXXX1182,2,called_after_promise_to_pay,1 call(s) after PTP at 11:37

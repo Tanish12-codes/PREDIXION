@@ -52,7 +52,9 @@ def evaluate(state: Optional[dict], now: float) -> Tuple[bool, List[str]]:
             and state.get("in_flight", 0) < state.get("capacity", 0):
         reasons.append(f"no free slots for {now - zero_since:.0f}s with only "
                        f"{state.get('in_flight')} live calls (slot leak)")
-    last = state.get("last_dial_ts") or state.get("started_ts", now)
+    if state.get("paused"):
+        return not reasons, reasons   # paused by ops: liveness only, no dial expected
+    last = max(state.get("last_dial_ts") or 0, state.get("last_progress_ts") or 0)         or state.get("started_ts", now)
     if state.get("in_window") and state.get("backlog", 0) > 0 and now - last > NO_DIAL_MAX_S:
         reasons.append(f"backlog {state['backlog']} but no dial for {now - last:.0f}s")
     return not reasons, reasons

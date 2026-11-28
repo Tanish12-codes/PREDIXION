@@ -12,7 +12,10 @@ resource "aws_cloudwatch_log_group" "pacer" {
 resource "aws_cloudwatch_log_metric_filter" "pii_phone" {
   name           = "voiz-pacer-pii-phone"
   log_group_name = aws_cloudwatch_log_group.pacer.name
-  pattern        = "%[6-9][0-9]{9}%"
+  # Written out instead of [0-9]{9}: CloudWatch filter regex supports only a
+  # subset of syntax, so avoid relying on {n} quantifiers. Masked numbers
+  # (XXXXXX8159) have 4 digits and never match.
+  pattern        = "%[6-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]%"
 
   metric_transformation {
     name          = "PiiPhoneInLogs"

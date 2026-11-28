@@ -35,9 +35,12 @@ class PacerConfig:
     trunk_full_retry_s: float = 1.0    # first wait when all trunk channels are busy (sim-s)
     trunk_full_retry_max_s: float = 4.0  # cap: ~1 channel turnover (40 ch / ~142 s holding)
 
+    pause_check_s: float = 10.0        # how often each pod re-reads the ops pause switch (sim-s)
+
     # --- claims / leases (multi-pod safety) ---
     queued_lease_s: int = 1800         # a claimed-but-not-started borrower returns to the pool after this
-    lease_margin_s: int = 120          # in-call lease = dial_timeout_s + margin
+    lease_margin_s: int = 300          # in-call lease = dial_timeout_s + margin; must exceed the
+                                       # time a timed-out call can take to be torn down
     rate_limited_retry_s: int = 60     # a 429 call was never placed: try again shortly, no attempt used
 
     # --- compliance (RBI Fair Practices Code / recovery-agent norms) ---

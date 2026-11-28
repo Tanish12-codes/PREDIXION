@@ -45,6 +45,7 @@ python -m sim.run_campaign --seed 42 --replicas 3     # non-default scenario
 python -m sim.run_campaign --hang-rate 0.05 --json out.json
 python -m sim.run_campaign --dialers 3 --budget per-process   # 3 pods, 24-Nov style: peak 84 calls on a 40-channel trunk
 python -m sim.run_campaign --dialers 3                         # 3 pods, shared trunk budget: peak 40
+python -m sim.run_campaign --remediation affected.csv  # list of harmed borrowers for the lender (masked)
 python -m sim.compare                                 # before/after tables from results/*.json
 ```
 
@@ -63,6 +64,7 @@ docker build -t voiz-pacer .
 | Area | Files | Summary |
 |---|---|---|
 | Code root causes | `pacer/dispatcher.py`, `store.py`, `scheduler.py`, `compliance.py`, `slots.py`, `retry.py`, `ratelimit.py`, `logging_utils.py`, `config.py` | Slot leak on vendor hang, duplicate/stale dials, 19:00 window, attempts on 429, PII in logs, vendor pacing, **trunk-wide channel + start budget shared by all pods** |
+| Operations | `pacer/remediation.py`, `docs/RESTART_RUNBOOK.md`, `tests/test_no_secrets.py` | Affected-borrower list for the lender, ops pause switch (one DB flag, live calls finish), safe-restart runbook with go/no-go checks, credential guard |
 | Shutdown and health | `pacer/main.py`, `pacer/shutdown.py`, `pacer/health.py` | SIGTERM drain, ECS task protection, a health check that measures real progress |
 | Infrastructure | `infra/*.tf`, `Dockerfile`, `.dockerignore`, `.env.example` | Private encrypted RDS, Secrets Manager, least-privilege IAM, ap-south-1, SQS visibility + DLQ, no CPU autoscaling, alarms, log retention |
 | Tests | `tests/test_regressions.py`, `tests/test_shutdown.py`, `tests/test_health.py` | Fail on the 24-Nov code, pass now |

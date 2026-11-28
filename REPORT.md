@@ -93,32 +93,30 @@ Terraform is split into `infra/*.tf`; full tables in `docs/LANE_B_INFRA.md`. Not
 | VAPT reached RDS; data residency | none | `us-east-1`, `publicly_accessible = true`, SG `0.0.0.0/0:5432`, unencrypted, no backups, password in code | Pure infrastructure. |
 
 ### 4.2 What we fixed, in priority order (harm × likelihood)
-1. **RDS private:** subnet group, `publicly_accessible=false`, ingress from the task SG only.
-2. **Secrets:** DB password via `manage_master_user_password`, vendor key in Secrets Manager injected through `secrets`; `.env` git-ignored, `.env.example` only. **The old key and password are treated as compromised and must be rotated.**
-3. **Residency:** `ap-south-1`, DR to `ap-south-2` (both in India).
-4. **IAM:** separate execution role (pull, logs, 2 secrets) and least-privilege task role (queue, KMS key, RDS IAM auth, task protection, metrics).
-5. **RDS resilience:** KMS encryption, multi-AZ, 14-day backups copied to ap-south-2, deletion protection, final snapshot.
-6. **Logs:** 30-day retention, CMK, PII metric filter, scoped readers.
-7. **SQS:** visibility 900 s (> 600 s call), DLQ after 3 receives, SSE-KMS, 12 h retention.
-8. **Network:** private subnets, no public IPs, a task SG with no ingress.
-9. **Scaling:** CPU autoscaling removed; 1 scheduler task; 2 dialers that draw from the **trunk-wide budget** enforced in the DB (D5), so each is configured with the whole trunk (40 channels, 28 starts/min). A dead dialer doesn't halve capacity, and a rollout can't oversubscribe the trunk.
-10. **Deploys:** `stopTimeout=120`, drain, task protection, circuit breaker with rollback, a real health check.
-11. **Image:** version-pinned, immutable ECR tags with scan-on-push; Dockerfile on `python:3.11.9-slim-bookworm`, non-root UID 10001, copies only `pacer/`, `.dockerignore`, exec-form CMD, `HEALTHCHECK`.
+1. **RDS private:** no public access; ingress from the task SG only.
+2. **Secrets:** Secrets Manager via `secrets`, `.env` ignored; a test blocks committed credentials. **The old key and password must be rotated.**
+3. **Residency:** `ap-south-1`, DR in `ap-south-2`.
+4. **IAM:** separate execution and least-privilege task roles.
+5. **RDS resilience:** KMS, multi-AZ, 14-day backups copied to DR, deletion protection.
+6. **Logs:** 30-day retention, CMK, PII metric filter.
+7. **SQS:** visibility 900 s (> 600 s call), DLQ, SSE-KMS.
+8. **Network:** private subnets, no public IPs.
+9. **Scaling:** no CPU autoscaling; 1 scheduler; dialers share the trunk-wide budget (D5).
+10. **Deploys:** `stopTimeout=120`, drain, task protection, circuit breaker, real health check.
+11. **Image:** pinned slim base, non-root, `.dockerignore`, exec-form CMD, `HEALTHCHECK`.
 
 **Next, in order:**
-1. Rotate the leaked vendor key, and migrate and delete the data in us-east-1, with evidence for Security.
-2. Run `terraform validate`, `checkov`, `tfsec`, `hadolint` and `docker build` in CI. These tools were not available on our machines, so we claim no clean scan; references and variables were checked by script.
-3. Pin the base image digest.
-4. Read-only root filesystem with a tmpfs.
-5. VPC endpoints instead of NAT once volume grows.
-
-(The deploy-overlap gap found in review, where old and new tasks together used 2× a static per-task split, is closed by D5.)
+1. Rotate the leaked key and password, and delete the us-east-1 data.
+2. Run `terraform validate`, `checkov`, `tfsec` and `hadolint` in CI. They weren't available to us, so we claim no clean scan.
+3. Pin the image digest.
+4. Read-only root filesystem.
+5. VPC endpoints instead of NAT at scale.
 
 ### 4.3 Safe shutdown
 Calls last up to **600 s**, but Fargate allows at most **120 s** from SIGTERM to SIGKILL, so draining alone cannot save a long call. Three layers close the gap:
 1. **Don't get chosen.** While `in_flight > 0` the task holds **ECS task scale-in protection** (agent endpoint, 15-min expiry renewed every 5 min, released when idle), so scale-in and deploys stop only idle tasks. CPU scale-in is gone.
 2. **Drain when told.** SIGTERM → stop the scheduler → stop claiming → `dispatcher.drain(110 s)` hands back queued claims and waits for live calls → exit before SIGKILL.
-3. **Recover what still dies** (OOM, AZ loss): the in-call lease (600 + 120 s) expires and `claim_due` returns the borrower to the pool. Nobody is stranded.
+3. **Recover what still dies** (OOM, AZ loss): the in-call lease (600 + 300 s) expires and `claim_due` returns the borrower to the pool. Nobody is stranded.
 
 Tests (`tests/test_shutdown.py`) raise a real SIGTERM against the real dispatcher: no CDR starts after SIGTERM, in-flight calls finish, `in_flight == 0`, no borrower `in_progress`.
 
@@ -183,7 +181,13 @@ Today RDS (~70%) and NAT (~20%) dominate. At scale AWS is **≈ ₹0.01 per dial
 - faster no-answer/busy detection, which frees channels sooner;
 - right-party targeting, which raises useful dials per channel.
 
-**Next 2 weeks.** Merge, run the campaign on the fixed split, rotate keys, apply Terraform in ap-south-1 and delete the us-east-1 data, enable the alarms, add CI static scans, and game-day a scale-in and a deploy mid-campaign.
+**Restart now (`docs/RESTART_RUNBOOK.md`).** The campaign loses money every paused day, so the first goal is a *safe* restart:
+- **rotate** the leaked vendor key and DB password (removing them from code is not enough; `tests/test_no_secrets.py` now blocks new ones);
+- send the lender the **affected-borrower list** (`pacer/remediation.py`: 614 borrowers in the 24-Nov reproduction, masked phones);
+- deploy with the new **ops pause switch** on (one DB flag; every pod stops new calls within ~10 s while live calls finish);
+- run a 1-hour, 10-channel canary with explicit go/no-go checks, then ramp to the full trunk.
+
+**Next 2 weeks.** Apply Terraform in ap-south-1 and delete the us-east-1 data, enable the alarms, add CI static scans, and game-day a scale-in and a deploy mid-campaign.
 
 **Next quarter.** Shared limiter and backlog scaling; per-lender policy and isolation; fair scheduling; a second vendor; EMF metrics with SLOs; Aurora and the DR pilot light; onboard lenders in waves of 5.
 
@@ -204,7 +208,7 @@ Today RDS (~70%) and NAT (~20%) dominate. At scale AWS is **≈ ₹0.01 per dial
 2. A vendor timeout (no final response in 600 s) counts as an attempt, since the phone may have rung; a 429 does not (vendor docs: not placed).
 3. The vendor CDR ledger read by `sim/report.py` is ground truth.
 4. One trunk = 40 channels, 30 starts/min; we pace at 28 per 80 s for skew headroom, enforced trunk-wide in the DB across all dialers (D5).
-5. The longest call is 600 s, so SQS visibility is 900 s and the in-call lease is 720 s.
+5. The longest call is 600 s, so SQS visibility and the in-call lease are both 900 s (600 s + margin for teardown).
 6. Task protection blocks scale-in and deploy replacement but not infrastructure failure, which leases cover.
 7. The VPC (private subnets in ≥ 2 AZs, NAT or endpoints) exists outside this Terraform.
 8. Cost rates are assumed list prices, not verified online.
