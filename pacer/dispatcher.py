@@ -13,6 +13,7 @@ Invariants (each one was broken on 24-Nov, see docs/LANE_A_RCA.md):
 import asyncio
 import logging
 import random
+import time
 from datetime import timedelta
 from typing import Optional
 
@@ -51,6 +52,9 @@ class Dispatcher:
         self._idle = asyncio.Event()
         self._idle.set()
         self._trunk_poll_lock = asyncio.Lock()
+        self.paused = False                 # ops kill switch (store.trunk_state.paused)
+        self._pause_checked_at = None
+        self.last_progress = time.time()    # wall time of last dial / legitimate wait (health)
         self._stop: Optional[asyncio.Event] = None  # the workers' stop event, once running
         self.stats = {"dropped_not_owner": 0, "deferred_window": 0, "rate_limited": 0, "timeouts": 0,
                       "trunk_full_waits": 0}
@@ -82,6 +86,7 @@ class Dispatcher:
                     if b != Store.TRUNK_FULL:
                         break
                     self.stats["trunk_full_waits"] += 1
+                    self.last_progress = time.time()   # waiting for a free channel is not a fault
                     await self.clock.sleep(backoff * random.uniform(0.5, 1.5))
                     backoff = min(backoff * 2, self.cfg.trunk_full_retry_max_s)
         if b is None:
@@ -93,6 +98,15 @@ class Dispatcher:
             await self._dial_owned(b)
         finally:
             self.slots.release()
+
+    async def _refresh_pause(self) -> bool:
+        now = self.clock.now()
+        if self._pause_checked_at is None or                 (now - self._pause_checked_at).total_seconds() >= self.cfg.pause_check_s:
+            self._pause_checked_at = now
+            was, self.paused = self.paused, await self.store.is_paused()
+            if self.paused != was:
+                log.warning("campaign %s by ops switch", "PAUSED" if self.paused else "RESUMED")
+        return self.paused
 
     def _stopping(self) -> bool:
         return not self.accepting or (self._stop is not None and self._stop.is_set())
@@ -111,9 +125,9 @@ class Dispatcher:
 
         await self.rate_gate.acquire()
 
-        # 1b. Shutdown may have begun while we waited for a slot or a start token.
-        #     Never start a new call after SIGTERM: hand the claim back untouched.
-        if self._stopping():
+        # 1b. Shutdown or an ops pause may have begun while we waited for a slot or
+        #     a start token. Never start a new call then: hand the claim back untouched.
+        if self._stopping() or self.paused:
             await self.store.release(b.id, self.clock.now(), None, claim=b.claim)
             return
 
@@ -126,10 +140,17 @@ class Dispatcher:
 
         attempt_no = b.attempts_on(now.date()) + 1
         attempt_id = await self.store.insert_attempt(b.id, attempt_no, now)
+        # Last check with no await between it and the dial: SIGTERM or a pause that
+        # landed during the DB write must not start a call.
+        if self._stopping() or self.paused:
+            await self.store.finish_attempt(attempt_id, self.clock.now(), "not_started")
+            await self.store.release(b.id, self.clock.now(), None, claim=b.claim)
+            return
         log.info("dialing borrower=%s phone=%s attempt=%d", b.id, mask_phone(b.phone), attempt_no)
 
         self.in_flight += 1
         self._idle.clear()
+        self.last_progress = time.time()
         try:
             outcome = await self._place(b)
         except asyncio.CancelledError:
@@ -189,6 +210,14 @@ class Dispatcher:
     async def worker(self, wid: int, stop: asyncio.Event) -> None:
         self._stop = stop
         while not stop.is_set() and self.accepting:
+            if await self._refresh_pause():
+                # Paused: start nothing, hand queued claims back, stay healthy.
+                self.last_progress = time.time()
+                while not self.queue.empty():
+                    held = self.queue.get_nowait()
+                    await self.store.release(held.borrower_id, self.clock.now(), None, from_status="queued")
+                await self.clock.sleep(self.cfg.pause_check_s)
+                continue
             try:
                 item = await asyncio.wait_for(self.queue.get(), timeout=1.0)
             except asyncio.TimeoutError:

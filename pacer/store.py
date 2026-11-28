@@ -47,9 +47,10 @@ CREATE TABLE trunk_starts (
 );
 CREATE TABLE trunk_state (
     id            INTEGER PRIMARY KEY CHECK (id = 1),
-    blocked_until TEXT
+    blocked_until TEXT,
+    paused        INTEGER NOT NULL DEFAULT 0   -- ops kill switch, obeyed by every pod
 );
-INSERT INTO trunk_state (id, blocked_until) VALUES (1, NULL);
+INSERT INTO trunk_state (id, blocked_until, paused) VALUES (1, NULL, 0);
 """
 
 
@@ -176,6 +177,17 @@ class Store:
             return 0.0
         self.db.commit()
         return max(window_s - (now - datetime.fromisoformat(oldest)).total_seconds(), 0.05)
+
+    async def set_paused(self, paused: bool) -> None:
+        """Ops kill switch: `UPDATE trunk_state SET paused = 1` on RDS. New calls stop
+        on every pod within pause_check_s; calls already in progress finish."""
+        await self._rt()
+        self.db.execute("UPDATE trunk_state SET paused = ? WHERE id = 1", (1 if paused else 0,))
+        self.db.commit()
+
+    async def is_paused(self) -> bool:
+        await self._rt()
+        return bool(self.db.execute("SELECT paused FROM trunk_state WHERE id = 1").fetchone()[0])
 
     async def block_starts(self, until: datetime) -> None:
         """A 429 from the vendor pauses starts for every pod, not just the one that saw it."""

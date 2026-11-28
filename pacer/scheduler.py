@@ -35,6 +35,8 @@ class Scheduler:
         # claiming would only churn claims, channels and start tokens.
         if not may_start_call(now, self.cfg):
             return 0
+        if await self.store.is_paused():
+            return 0
         if self.queue.qsize() >= self.cfg.queue_high_watermark:
             return 0
         # Atomic claim: concurrent replicas (or pods) can never enqueue the same
