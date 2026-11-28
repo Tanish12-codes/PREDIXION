@@ -21,7 +21,7 @@ from .compliance import within_calling_window
 from .config import PacerConfig
 from .dispatcher import Dispatcher
 from .health import HEALTH_PATH, write_state
-from .logging_utils import RedactPIIFilter, setup_logging
+from .logging_utils import RedactingFormatter, RedactPIIFilter, setup_logging
 from .scheduler import Scheduler
 from .shutdown import TaskProtection, drain, install_signal_handlers
 from .slots import SlotPool
@@ -151,7 +151,9 @@ def log_to_stdout(logger: logging.Logger) -> logging.Handler:
     stay silent, and the file dies with the task.
     """
     h = logging.StreamHandler(sys.stdout)
-    h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    # RedactingFormatter masks the whole formatted line, incl. tracebacks, which
+    # the record filter alone misses (a vendor error text with a mobile number).
+    h.setFormatter(RedactingFormatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
     h.addFilter(RedactPIIFilter())
     logger.addHandler(h)
     return h
