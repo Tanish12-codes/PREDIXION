@@ -101,6 +101,21 @@ For comparison, the baseline (seed 7, 40 channels) gave 1,365–1,848 dials/day,
    - So "bump to 120" adds no throughput after the fix and adds 429s without a gate. It would also breach the 40-channel licence (Lane A RCA §3).
 4. **Correctness holds at every size and both seeds**: 0 stuck, 0 duplicates, 0 out-of-window, 0 PII lines.
 
+**Scenarios we never tuned for** (main @ `68bf70e`, 40 channels, default flags otherwise):
+
+| Scenario | Dials | 429s | Never dialed | Stuck / dups / after-PTP / over-cap / out-of-window / PII | Latest dial | Dials/h 09–17 | 18:00 hour |
+|---|---|---|---|---|---|---|---|
+| seed 99 | 10,499 | **121** | 32 | 0 / 0 / 0 / 0 / 0 / 0 | 18:49:40 | 973 | 773 |
+| seed 7, `--hang-rate 0.10` (5× default) | 8,930 | 35 | 11 | 0 / 0 / 0 / 0 / 0 / 0 | 18:50:00 | 833 | 649 |
+| seed 99, `--hang-rate 0.10 --replicas 3` | 8,774 | 36 | 7 | 0 / 0 / 0 / 0 / 0 / 0 | 18:50:00 | 812 | 705 |
+
+**What these numbers show:**
+- **Correctness holds** under conditions nobody tuned for: every harm metric is 0.
+- **5× hangs cost ~15 % throughput, as Little's law predicts.** Each hang holds a channel for the 600 s cap, so the mean holding time rises by ~0.08 × 600 s ≈ 48 s and starts/min fall in proportion. This is the number behind Open Question 9 (a separate INVITE setup timeout).
+- **The ~5,900–6,400 borrowers still `pending` at day end are not a bug, and not unmet demand.** Only 7–32 were never dialed. The rest got a retryable outcome (no answer, busy) and have their next attempt scheduled after today's window. That's the retry policy working, not capacity running out.
+- **The 18:00 hour is lower by design.** No call starts after 18:50 (the last-start rule), so the hour has ~50 minutes of starts: ⁵⁰⁄₆₀ × 973 ≈ 811 expected vs 773 measured.
+- **Unexplained: seed 99 shows 121 vendor 429s**, against 0–13 in every other run. It's still ~1 % of dials, with no attempts burned (a 429 doesn't count as an attempt). We haven't established why this seed's start pattern trips the vendor window more often. Next steps: re-run it, and log the gate's start timestamps against the vendor's to check whether the 20 s skew margin is too thin for bursty minutes.
+
 **Caveat.** The sim runs on wall-clock time (±10 %), so I used 2 seeds. An earlier run on a pre-merge local build agreed within ~1 % on dials. That earlier run showed 10–13 429s at 120 channels, which this run on main does not reproduce (8 / 0). Treat the 429 differences between sizes as noise.
 
 **Recommendation.**
