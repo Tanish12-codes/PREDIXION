@@ -17,10 +17,7 @@ resource "aws_sqs_queue" "dial_queue" {
 
 # RDS: rds.tf.
 
-# ---------------------------------------------------------------- logs
-resource "aws_cloudwatch_log_group" "pacer" {
-  name = "/ecs/voiz-pacer"
-}
+# Logs: logs.tf.
 
 # IAM: iam.tf (separate execution and task roles). Secrets: secrets.tf.
 
