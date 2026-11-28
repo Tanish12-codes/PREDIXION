@@ -23,6 +23,10 @@ COPY --chown=root:root pacer/ ./pacer/
 
 USER 10001:10001
 
+# Same check as the ECS task definition: heartbeat freshness, slot leak,
+# backlog-but-not-dialing (pacer/health.py). Was absent.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3   CMD ["python", "-m", "pacer.health"]
+
 # Exec form: python is PID 1's direct child (with ECS initProcessEnabled),
 # so SIGTERM reaches the interpreter instead of a /bin/sh wrapper.
 CMD ["python", "-m", "pacer.main"]

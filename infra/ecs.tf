@@ -78,16 +78,24 @@ resource "aws_ecs_task_definition" "pacer" {
       initProcessEnabled = true
       capabilities       = { drop = ["ALL"] }
     }
-    stopTimeout = 30
+    # Fargate maximum. main.py drains for DRAIN_TIMEOUT_S=110 and exits before
+    # SIGKILL. Calls up to 600 s cannot fit, so dialers hold task scale-in
+    # protection while calls are live (pacer/shutdown.py): ECS then only stops
+    # idle tasks for scale-in/deploys. Hard kills (AZ loss, OOM) still happen;
+    # Lane A's lease expiry returns those borrowers to pending.
+    stopTimeout = 120
     environment = concat(local.base_env, [
       { name = "RUN_SCHEDULER", value = each.value.run_scheduler },
       { name = "MAX_CONCURRENCY", value = each.value.max_concurrency },
     ])
     secrets = local.secrets
+    # Was "exit 0": green all day while no slot was free.
     healthCheck = {
-      command  = ["CMD-SHELL", "exit 0"]
-      interval = 30
-      retries  = 3
+      command     = ["CMD", "python", "-m", "pacer.health"]
+      interval    = 30
+      timeout     = 5
+      retries     = 3
+      startPeriod = 60
     }
     logConfiguration = {
       logDriver = "awslogs"
@@ -111,6 +119,15 @@ resource "aws_ecs_service" "dialer" {
   desired_count   = local.dialer_tasks
   launch_type     = "FARGATE"
 
+  # Never drop below the full dialer count during a deploy; new tasks start
+  # first, old ones are replaced only once idle (task protection) and drained.
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
   network_configuration {
     subnets          = var.private_subnet_ids
     assign_public_ip = false
@@ -126,6 +143,14 @@ resource "aws_ecs_service" "scheduler" {
   task_definition = aws_ecs_task_definition.pacer["scheduler"].arn
   desired_count   = 1
   launch_type     = "FARGATE"
+
+  # Stop the old scheduler before starting the new one: never two at once.
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   network_configuration {
     subnets          = var.private_subnet_ids
