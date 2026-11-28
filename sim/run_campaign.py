@@ -113,6 +113,11 @@ async def main(args) -> dict:
     report["budget"] = args.budget
     report["peak_concurrent_calls"] = probe.peak
     report["licensed_channels"] = cfg.max_concurrency
+    if args.remediation:
+        from pacer.remediation import affected_borrowers, summarise, write_csv
+        rows = affected_borrowers(tel.cdrs, store.snapshot(), cfg.max_attempts_per_day)
+        write_csv(rows, args.remediation)
+        report["remediation"] = summarise(rows)
     return report
 
 
@@ -127,6 +132,8 @@ def cli():
     p.add_argument("--speed", type=float, default=1200.0)
     p.add_argument("--log", default="logs/pacer.log")
     p.add_argument("--json", default="", help="write report JSON to this path")
+    p.add_argument("--remediation", default="",
+                   help="write the affected-borrower CSV for the lender to this path")
     p.add_argument("--dialers", type=int, default=1, help="independent dispatcher pods on one trunk")
     p.add_argument("--budget", choices=["shared", "per-process"], default="shared",
                    help="trunk channels + start rate: one shared budget, or a copy per pod (24-Nov)")
@@ -134,6 +141,8 @@ def cli():
     report = asyncio.run(main(args))
     print_report(report)
     print(f"{'dialers / budget':32s} {report['dialers']} / {report['budget']}")
+    if "remediation" in report:
+        print(f"{'affected borrowers (lender list)':32s} {report['remediation']}")
     print(f"{'peak_concurrent_calls':32s} {report['peak_concurrent_calls']} (licensed {report['licensed_channels']})")
     if args.json:
         with open(args.json, "w") as f:
