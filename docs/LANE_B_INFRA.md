@@ -51,7 +51,18 @@ Ranked by harm × likelihood. Each item is one commit on `lane-b/infra-security`
 - **Per-lender KMS keys.** This is part of multi-tenancy (D).
 - **RDS IAM-auth user creation (`pacer_app`).** It needs a migration, not Terraform.
 
-**Static tools.** `terraform`, `checkov`, `tfsec`, `hadolint` and `docker` were **not available on this machine, so they were not run locally**. I'm not claiming a clean scan. **Update:** CI (#12) now runs them on every PR; after the #16 fixes `terraform validate`/`fmt` pass, hadolint is clean, and checkov's 8 findings are triaged in `docs/SECURITY_AUDIT.md`. They now run in CI on every PR (`.github/workflows/ci.yml`): pytest, the frozen-file byte check, `terraform fmt/validate`, checkov (soft-fail until triaged), hadolint and gitleaks on PR commits. tfsec is omitted because it is deprecated in favour of Trivy, and checkov covers the same ground. Dependabot keeps the pins current. In their place, a script checked brace balance, that every `aws_*.name` reference resolves to a declared resource, and that every `var.*` is declared: 0 missing. The first action for a reviewer with the tools is `terraform fmt -check && terraform init -backend=false && terraform validate && checkov -d infra && hadolint Dockerfile`. I'd expect checkov to flag the 443 egress to `0.0.0.0/0` (the vendor API is on the internet; accepted) and SNS/SQS policies. I'd triage those, not blanket-fix them.
+**Static tools.** `terraform`, `checkov`, `tfsec`, `hadolint` and `docker` were not available on the hackathon machines, so nothing was claimed from local scans. They now run in CI on every PR (`.github/workflows/ci.yml`). The first CI run caught two real Lane B mistakes, an invalid HCL escape and fmt drift, both fixed (#16, #18).
+
+| CI job | What it guards |
+|---|---|
+| `tests` (Python 3.11 + 3.14) | unit and regression tests, plus `telephony.py`/`report.py` byte-identical to `d14300a` |
+| `incident` | replays the day (seed 7; seed 42 + 5 % hangs + 3 replicas) and **fails on any customer-harm metric > 0** or dials < 7,000. It passes on main and fails on the 24-Nov baseline. |
+| `container` | builds the real image: UID 10001, health check passes, logs on stdout, `docker stop` (SIGTERM) exits 0 in < 25 s |
+| `terraform` | `fmt -check`, `validate` |
+| `checkov` | **enforcing**; the 8 triaged findings are inline `#checkov:skip` comments with reasons, so any new finding fails |
+| `hadolint`, `gitleaks` | Dockerfile lint; secrets in PR commits |
+
+tfsec is omitted because it is deprecated in favour of Trivy, and checkov covers it. Dependabot is scoped to patch base-image updates and non-major dependency updates.
 
 ## C3. Safe shutdown
 
@@ -60,7 +71,7 @@ Ranked by harm × likelihood. Each item is one commit on `lane-b/infra-security`
 **How it is closed, in layers:**
 1. **Don't get chosen.** While `in_flight > 0`, the dialer holds **ECS task scale-in protection** (`PUT $ECS_AGENT_URI/task-protection/v1/state`, 15-min expiry renewed every 5 min, released when idle; `pacer/shutdown.py`). Scale-in and rolling deploys then stop only idle tasks. The expiry means a crashed process can't pin a task forever. CPU scale-in is also gone entirely.
 2. **Drain when told.** On SIGTERM `main.py` stops the scheduler, sets the worker stop event, calls Lane A's `dispatcher.drain(110)` (queued-but-unstarted claims are handed back), waits for in-flight calls, cancels whatever is left, and exits before the 120 s SIGKILL.
-3. **Recover what still dies.** AZ loss, OOM and Fargate maintenance are hard kills. Lane A's lease (`dial_timeout_s + 120 s`) expires, and `claim_due` returns the borrower to the pool. Nobody is stranded `in_progress`.
+3. **Recover what still dies.** AZ loss, OOM and Fargate maintenance are hard kills. Lane A's in-call lease (900 s = 600 s cap + 300 s margin) expires, and `claim_due` returns the borrower to the pool. Nobody is stranded `in_progress`.
 
 **Tests** (`tests/test_shutdown.py`, real Dispatcher/Store/MockTelephony at 1200× speed):
 - After `signal.raise_signal(SIGTERM)` there are **no CDRs started later than ~2 timer ticks (40 sim-s) after SIGTERM** (widened from 1 sim-s in #11: on Windows the handler runs via `call_soon_threadsafe` and timers tick every 18.75 sim-s), in-flight calls finish, `in_flight == 0`, no borrower is `in_progress`, and every attempt has `ended_at`.

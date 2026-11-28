@@ -7,7 +7,7 @@
 - end-to-end checks of where log lines actually go;
 - a manual Terraform review.
 
-**Not run locally:** terraform, checkov, hadolint and gitleaks are not installed here. They run in CI (`.github/workflows/ci.yml`) on every PR. **First run (#12):** `terraform validate` failed on an invalid HCL escape in `variables.tf` and `terraform fmt` on alignment, both fixed in #16. Since then all five jobs pass: tests, terraform, checkov (report-only), hadolint (clean), gitleaks.
+**Not run locally:** terraform, checkov, hadolint and gitleaks are not installed here. They run in CI (`.github/workflows/ci.yml`) on every PR. **First run (#12):** `terraform validate` failed on an invalid HCL escape in `variables.tf` and `terraform fmt` on alignment, both fixed in #16. Since then every job passes. Checkov is now **enforcing**: the 8 findings below are inline `#checkov:skip` comments on the exact resources, so a new finding fails CI. CI also replays the incident in the simulator (fails on any harm metric > 0) and smoke-tests the container (non-root, healthy, clean SIGTERM exit).
 
 ### Checkov triage (164 passed, 8 findings)
 
