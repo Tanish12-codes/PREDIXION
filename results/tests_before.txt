@@ -1,0 +1,40 @@
+E       AssertionError: slot leaked by a hung call
+E       assert 1 == 2
+E        +  where 1 = <pacer.slots.SlotPool object at 0x0000024D50551B50>.free
+E        +  and   2 = <pacer.slots.SlotPool object at 0x0000024D50551B50>.capacity
+E       assert [1, 1, 2, 2, 3, 3] == [1, 2, 3]
+E         
+E         At index 1 diff: 1 != 2
+E         Left contains 3 more items, first extra item: 2
+E         Use -v to get more diff
+E       assert [1, 1] == [1]
+E         
+E         Left contains one more item: 1
+E         Use -v to get more diff
+E       assert [1, 1] == [1]
+E         
+E         Left contains one more item: 1
+E         Use -v to get more diff
+E       assert [1] == []
+E         
+E         Left contains one more item: 1
+E         Use -v to get more diff
+E       AssertionError: assert not True
+E        +  where True = within_calling_window(datetime.datetime(2026, 11, 24, 19, 0, tzinfo=zoneinfo.ZoneInfo(key='Asia/Kolkata')), PacerConfig(max_concurrency=40, workers=40, scheduler_replicas=2, scheduler_tick_s=60, batch_size=200, queue_high_wate...(8, 0), window_end=datetime.time(19, 0), max_attempts_per_day=3, retry_base_minutes=30, lender_id='LENDER_A', extra={}))
+E        +    where datetime.datetime(2026, 11, 24, 19, 0, tzinfo=zoneinfo.ZoneInfo(key='Asia/Kolkata')) = at(19, 0)
+E       assert [1] == []
+E         
+E         Left contains one more item: 1
+E         Use -v to get more diff
+E       AssertionError: assert not <re.Match object; span=(162, 172), match='9876543201'>
+E        +  where <re.Match object; span=(162, 172), match='9876543201'> = <built-in method search of re.Pattern object at 0x0000024D50495F10>('INFO     pacer.scheduler:scheduler.py:42 s0 enqueued 1 borrowers (queue=1)\nINFO     pacer.dispatcher:dispatcher.py:3... 1000 attempt=1\nINFO     pacer.dispatcher:dispatcher.py:61 call ended borrower=1 phone=9876543201 outcome=no_answer\n')
+E        +    where <built-in method search of re.Pattern object at 0x0000024D50495F10> = re.compile('(?<!\\d)[6-9]\\d{9}(?!\\d)').search
+FAILED tests/test_regressions.py::test_hung_call_releases_slot_and_borrower
+FAILED tests/test_regressions.py::test_two_scheduler_replicas_do_not_double_enqueue
+FAILED tests/test_regressions.py::test_duplicate_queue_items_dial_once - asse...
+FAILED tests/test_regressions.py::test_stale_item_for_closed_borrower_is_not_dialed
+FAILED tests/test_regressions.py::test_rate_limited_dial_does_not_burn_an_attempt
+FAILED tests/test_regressions.py::test_window_end_is_exclusive - AssertionErr...
+FAILED tests/test_regressions.py::test_queued_borrower_is_not_dialed_after_window_closes
+FAILED tests/test_regressions.py::test_dial_logs_do_not_contain_phone_numbers
+8 failed in 1.52s
