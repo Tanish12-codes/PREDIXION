@@ -23,6 +23,14 @@ class RedactPIIFilter(logging.Filter):
         return True
 
 
+class RedactingFormatter(logging.Formatter):
+    """Redacts the fully formatted line, including tracebacks and exception
+    messages, which a record-level filter never sees."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return _PHONE_RE.sub(lambda m: "X" * 6 + m.group(2), super().format(record))
+
+
 def setup_logging(path: str = "logs/pacer.log") -> logging.Logger:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     logger = logging.getLogger("pacer")
@@ -30,7 +38,7 @@ def setup_logging(path: str = "logs/pacer.log") -> logging.Logger:
     logger.filters.clear()
     logger.setLevel(logging.INFO)
     fh = logging.FileHandler(path, mode="w")
-    fh.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+    fh.setFormatter(RedactingFormatter("%(levelname)s %(name)s %(message)s"))
     fh.addFilter(RedactPIIFilter())
     logger.addHandler(fh)
     logger.propagate = False
