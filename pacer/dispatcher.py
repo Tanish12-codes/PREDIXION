@@ -12,6 +12,7 @@ Invariants (each one was broken on 24-Nov, see docs/LANE_A_RCA.md):
 """
 import asyncio
 import logging
+import random
 from datetime import timedelta
 from typing import Optional
 
@@ -19,7 +20,7 @@ from .clock import SimClock
 from .compliance import may_start_call
 from .config import PacerConfig
 from .logging_utils import mask_phone
-from .ratelimit import StartRateGate
+from .ratelimit import SharedStartRateGate, StartRateGate
 from .retry import RETRYABLE, next_attempt_at, next_window_open
 from .scheduler import QueueItem
 from .slots import SlotPool
@@ -39,14 +40,20 @@ class Dispatcher:
         self.slots = slots
         self.clock = clock
         self.cfg = cfg
-        self.rate_gate = rate_gate or StartRateGate(clock, cfg.vendor_start_limit,
-                                                     cfg.vendor_window_s + cfg.vendor_skew_margin_s)
+        window = cfg.vendor_window_s + cfg.vendor_skew_margin_s
+        if rate_gate is None:
+            rate_gate = (SharedStartRateGate(store, clock, cfg.vendor_start_limit, window)
+                         if cfg.shared_trunk_budget
+                         else StartRateGate(clock, cfg.vendor_start_limit, window))
+        self.rate_gate = rate_gate
         self.in_flight = 0          # calls currently placed with the vendor (Lane B drain contract)
         self.accepting = True       # False once draining: no new queue items are taken
         self._idle = asyncio.Event()
         self._idle.set()
+        self._trunk_poll_lock = asyncio.Lock()
         self._stop: Optional[asyncio.Event] = None  # the workers' stop event, once running
-        self.stats = {"dropped_not_owner": 0, "deferred_window": 0, "rate_limited": 0, "timeouts": 0}
+        self.stats = {"dropped_not_owner": 0, "deferred_window": 0, "rate_limited": 0, "timeouts": 0,
+                      "trunk_full_waits": 0}
 
     def _lease(self):
         return self.clock.now() + timedelta(seconds=self.cfg.dial_timeout_s + self.cfg.lease_margin_s)
@@ -54,7 +61,29 @@ class Dispatcher:
     async def handle(self, item: QueueItem) -> None:
         # 1. Take ownership atomically. Losing means another worker/pod has it,
         #    or it was already closed (e.g. PTP): never dial it.
-        b = await self.store.start_call(item.borrower_id, self._lease())
+        #    With a shared trunk budget the same statement also checks that the
+        #    trunk has a free channel (counted across all pods via leases).
+        #    When the trunk is full, back off exponentially with jitter (capped)
+        #    so many pods' workers don't poll the DB in lockstep.
+        cap = self.cfg.max_concurrency if self.cfg.shared_trunk_budget else None
+        b = await self.store.start_call(item.borrower_id, self._lease(), self.clock.now(), cap)
+        if b == Store.TRUNK_FULL:
+            # Trunk full. Only ONE worker per pod polls the DB (the others queue on
+            # the lock), with jittered exponential backoff: DB load is one poller
+            # per pod, not one per idle worker.
+            async with self._trunk_poll_lock:
+                backoff = self.cfg.trunk_full_retry_s
+                while True:
+                    if self._stopping():
+                        await self.store.release(item.borrower_id, self.clock.now(), None,
+                                                 from_status="queued")
+                        return
+                    b = await self.store.start_call(item.borrower_id, self._lease(), self.clock.now(), cap)
+                    if b != Store.TRUNK_FULL:
+                        break
+                    self.stats["trunk_full_waits"] += 1
+                    await self.clock.sleep(backoff * random.uniform(0.5, 1.5))
+                    backoff = min(backoff * 2, self.cfg.trunk_full_retry_max_s)
         if b is None:
             self.stats["dropped_not_owner"] += 1
             return
