@@ -1,37 +1,167 @@
 """Service entrypoint (what the container runs).
 
 Wires the same components as the simulator. In this repo the queue and store
-are in-memory stand-ins for SQS and RDS. Runs until the process is killed.
+are in-memory stand-ins for SQS and RDS.
+
+Lifecycle (INC-2411 fix; see pacer/shutdown.py and docs/LANE_B_INFRA.md C3):
+run until SIGTERM/SIGINT, then stop the scheduler, stop claiming, drain
+in-flight calls for at most DRAIN_TIMEOUT_S, and exit. Previously the process
+gathered forever and was SIGKILLed mid-call.
 """
 import asyncio
+import logging
 import os
+import time
 from datetime import datetime
+from typing import Optional
 
 from .clock import IST, SimClock
+from .compliance import within_calling_window
 from .config import PacerConfig
 from .dispatcher import Dispatcher
+from .health import HEALTH_PATH, write_state
 from .logging_utils import setup_logging
 from .scheduler import Scheduler
+from .shutdown import TaskProtection, drain, install_signal_handlers
 from .slots import SlotPool
 from .store import Store
 from .telephony import MockTelephony
 
+log = logging.getLogger("pacer.main")
 
-async def serve() -> None:
-    cfg = PacerConfig(max_concurrency=int(os.getenv("MAX_CONCURRENCY", "40")))
+# Fargate allows at most 120 s between SIGTERM and SIGKILL (stopTimeout in
+# infra). Leave 10 s to cancel, flush logs and exit.
+DRAIN_TIMEOUT_S = float(os.getenv("DRAIN_TIMEOUT_S", "110"))
+HEARTBEAT_S = 5.0
+PROTECTION_RENEW_S = 300.0
+
+
+class DialTracker:
+    """Wraps the vendor client without changing it (telephony.py is frozen).
+
+    Records live calls and the last dial start, for the health check, task
+    protection and the drain fallback until Lane A's dispatcher.in_flight merges.
+    """
+
+    def __init__(self, inner):
+        self._inner = inner
+        self.active = 0
+        self.last_dial_ts: Optional[float] = None
+
+    async def dial(self, *args, **kwargs):
+        self.active += 1
+        self.last_dial_ts = time.time()
+        try:
+            return await self._inner.dial(*args, **kwargs)
+        finally:
+            self.active -= 1
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+
+class Service:
+    def __init__(self, cfg: PacerConfig, clock: SimClock, store: Store, telephony,
+                 run_scheduler: bool, health_path: Optional[str] = HEALTH_PATH,
+                 protection: Optional[TaskProtection] = None):
+        self.cfg, self.clock, self.store = cfg, clock, store
+        self.queue: asyncio.Queue = asyncio.Queue()
+        self.slots = SlotPool(cfg.max_concurrency)
+        self.tel = DialTracker(telephony)
+        self.dispatcher = Dispatcher(store, self.queue, self.tel, self.slots, clock, cfg)
+        self.run_scheduler = run_scheduler
+        self.health_path = health_path
+        self.protection = protection or TaskProtection()
+        self.stop = asyncio.Event()        # workers: no new claims
+        self.sched_stop = asyncio.Event()  # scheduler: no new enqueues
+        self.shutdown = asyncio.Event()    # set by SIGTERM / tests
+        self.draining = False
+        self.started_ts = time.time()
+        self._slots_zero_since: Optional[float] = None
+        self._protected_at: Optional[float] = None
+
+    def in_flight(self) -> int:
+        # Lane A contract: dispatcher.in_flight. TODO: drop the fallback once merged.
+        return int(getattr(self.dispatcher, "in_flight", self.tel.active))
+
+    def _heartbeat_once(self) -> None:
+        now = time.time()
+        if self.slots.free <= 0:
+            self._slots_zero_since = self._slots_zero_since or now
+        else:
+            self._slots_zero_since = None
+        live = self.in_flight()
+        # Protect while calls are live; renew before the 15-min expiry; release when idle.
+        if live > 0 and not self.draining:
+            if self._protected_at is None or now - self._protected_at > PROTECTION_RENEW_S:
+                self.protection.set(True)
+                self._protected_at = now
+        elif self._protected_at is not None:
+            self.protection.set(False)
+            self._protected_at = None
+        if self.health_path:
+            write_state({
+                "ts": now, "started_ts": self.started_ts, "draining": self.draining,
+                "in_flight": live, "capacity": self.slots.capacity, "free_slots": self.slots.free,
+                "slots_zero_since": self._slots_zero_since, "backlog": self.queue.qsize(),
+                "last_dial_ts": self.tel.last_dial_ts,
+                "in_window": within_calling_window(self.clock.now(), self.cfg),
+            }, self.health_path)
+
+    async def _heartbeat(self) -> None:
+        while True:
+            try:
+                self._heartbeat_once()
+            except Exception:
+                log.exception("heartbeat failed")
+            await asyncio.sleep(HEARTBEAT_S)
+
+    async def run(self, drain_timeout_s: float = DRAIN_TIMEOUT_S) -> bool:
+        """Run until ``self.shutdown`` is set, then drain. Returns True on a clean drain."""
+        workers = [asyncio.create_task(self.dispatcher.worker(i, self.stop))
+                   for i in range(self.cfg.workers)]
+        sched = None
+        if self.run_scheduler:
+            sched = asyncio.create_task(
+                Scheduler("sched", self.store, self.queue, self.clock, self.cfg).run(self.sched_stop))
+        hb = asyncio.create_task(self._heartbeat())
+
+        await self.shutdown.wait()
+        log.info("shutdown requested: stopping scheduler and claims, %d calls in flight",
+                 self.in_flight())
+        self.draining = True
+        self.sched_stop.set()
+        self.stop.set()
+        if sched is not None:
+            sched.cancel()  # it may be sleeping a full tick; it holds no calls
+            await asyncio.gather(sched, return_exceptions=True)
+        clean = await drain(self.dispatcher, workers, drain_timeout_s, self.in_flight)
+        hb.cancel()
+        await asyncio.gather(hb, return_exceptions=True)
+        self.protection.set(False)
+        log.info("shutdown complete clean=%s", clean)
+        return clean
+
+
+async def serve() -> int:
+    # MAX_CONCURRENCY is this task's share of the trunk (infra/ecs.tf). Workers
+    # beyond the slot count only wait on slots; 0 = scheduler-only task, no dialing.
+    channels = int(os.getenv("MAX_CONCURRENCY", "40"))
+    cfg = PacerConfig(max_concurrency=channels, workers=channels)
+    # The vendor's 30 starts/min is per TRUNK; Lane A's StartRateGate is per
+    # process. Each task gets its share (infra/ecs.tf), else N tasks = N x 28/min.
+    # getattr guard: the field arrives with Lane A's config change.
+    if "VENDOR_START_LIMIT" in os.environ and hasattr(cfg, "vendor_start_limit"):
+        cfg.vendor_start_limit = int(os.environ["VENDOR_START_LIMIT"])
     clock = SimClock(datetime.now(IST), speed=1.0)
     setup_logging(os.getenv("LOG_PATH", "logs/pacer.log"))
     store = Store(clock)
-    queue: asyncio.Queue = asyncio.Queue()
-    slots = SlotPool(cfg.max_concurrency)
-    dispatcher = Dispatcher(store, queue, MockTelephony(clock), slots, clock, cfg)
-    stop = asyncio.Event()
-
-    tasks = [asyncio.create_task(dispatcher.worker(i, stop)) for i in range(cfg.workers)]
-    if os.getenv("RUN_SCHEDULER", "true") == "true":
-        tasks.append(asyncio.create_task(Scheduler("sched", store, queue, clock, cfg).run(stop)))
-    await asyncio.gather(*tasks)
+    svc = Service(cfg, clock, store, MockTelephony(clock),
+                  run_scheduler=os.getenv("RUN_SCHEDULER", "false") == "true")
+    install_signal_handlers(asyncio.get_running_loop(), svc.shutdown)
+    await svc.run()
+    return 0
 
 
 if __name__ == "__main__":
-    asyncio.run(serve())
+    raise SystemExit(asyncio.run(serve()))

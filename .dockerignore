@@ -1,0 +1,30 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# VCS, tooling, AI drafts
+.git
+.gitignore
+.gitattributes
+.ai_log_drafts/
+prompts/
+*PROMPT*.md
+
+# Python artefacts and environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Not needed at runtime
+tests/
+sim/
+docs/
+infra/
+logs/
+out/
+*.md
+conftest.py
+Dockerfile
