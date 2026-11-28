@@ -2,7 +2,7 @@
 
 Nov 28, 2026 · @Sumedh Vilas Savalapurkar
 
-Two coding agents on one repository, one human lead, and a verification ladder that caught 13 AI errors before the final version.
+Two coding agents on one repository, one human lead, and a verification ladder that caught 14 AI errors before the final version.
 
 ## How the work was run
 
@@ -26,7 +26,7 @@ The lead split the work by file ownership and fixed one interface contract befor
      trial-merge, the combined suite, CI on every PR from #12
           cross-lane fixes made by the lead, never by a lane
                               │
-                    main · 52 tests green
+                    main · 65 tests green
 ```
 
 Each agent received the full brief, its own scope, the hard rules and the other lane's ownership before writing anything. The few cross-lane integration fixes, such as the `ecs.tf` budget and making the health check aware of the shared budget, were made by the lead through PRs. Before each merge the lead ran one lane's tests on top of the other's.
@@ -40,7 +40,7 @@ Every AI claim had to survive a check the AI could not produce itself. The rungs
 3. **Is the test real?** Regression tests were committed *failing on the original code* (`0a7a2cb`, 8/8 red; `1118fc0`, 5/5 red), and new tests were mutation-checked: remove `stop.set()`, confirm the drain test fails.
 4. **Did the suite actually pass?** Gate on pytest's exit code. `pytest | tail -1 && git commit` reports success on a red suite, and it let one failing commit and one 1-in-20 failure through (A3).
 5. **Does the other lane agree?** Read the other lane's source before trusting an assumption about it, then trial-merge and run the combined suite. Caught a channel split that ignored the per-process start gate (B3).
-6. **Does the measurement agree?** All results come from the vendor-side CDR ledger (`sim/report.py`), on at least two seeds and non-default scenarios. When a measurement disagreed with the AI, the measurement won. This rung caught four claims (A1, A2, A5, B5).
+6. **Does the measurement agree?** All results come from the vendor-side CDR ledger (`sim/report.py`), on at least two seeds and non-default scenarios. When a measurement disagreed with the AI, the measurement won. This rung caught five claims (A1, A2, A5, A7, B5). A7 was caught by the *other* lane's measurement.
 7. **Does a machine agree?** GitHub Actions on every PR: pytest, `terraform fmt`/`validate`, checkov, hadolint, gitleaks. Its first run found a Terraform escape that no human or AI review had seen (B6).
 8. **Is it right, or only green?** A second-pass audit over code that already passed everything above. It found five real bugs (A6).
 
@@ -59,7 +59,7 @@ Two Claude Code sessions on Claude Opus 5.5, one per lane, plus the Claude deskt
 
 Three hard rules went into every agent's context before it wrote a line: frozen files stay byte-identical, no secrets in any prompt, standard library only. No credentials, real borrower data or secrets reached a prompt, and prompts were kept out of the repo (`.gitignore`).
 
-**The gap that mattered.** Terraform, checkov and hadolint were not installed on either machine. Until CI existed the infrastructure was reviewed only by hand, which is why an invalid HCL escape survived both an AI review and a human one. CI's first run found it. Final state: checkov 164 passed, with 8 findings left for triage; hadolint clean.
+**The gap that mattered.** Terraform, checkov and hadolint were not installed on either machine. Until CI existed the infrastructure was reviewed only by hand, which is why an invalid HCL escape survived both an AI review and a human one. CI's first run found it. Final state: checkov 164 passed, with each of the 8 findings dispositioned in `docs/SECURITY_AUDIT.md`; hadolint clean.
 
 ## The five prompts that did the work
 
@@ -76,18 +76,19 @@ Each one forces the model to produce something checkable rather than something p
 5. **Prove the contract, Lane B.** "Trial-merge with Lane A's branch and run the suite before claiming the shutdown code fits their dispatcher contract."
    - Converts a cross-lane assumption into a green suite. This is the prompt that would have caught B3 one step earlier.
 
-## Defect ledger: 13 AI errors, and what caught each one
+## Defect ledger: 14 AI errors, and what caught each one
 
 None of these was caught by reading the output and finding it unconvincing. Every one was caught by a measurement, a test, a grep, a cross-read or CI.
 
 | # | What the AI produced | What was actually true | Caught by | Fix |
 |---|---|---|---|---|
-| A1 | A start gate, then a cooldown, to stop vendor 429s | The gate left 241 429s; the cooldown made it 279. Windows' 15.6 ms timer is 18.75 sim-seconds, so our 60 s window and the vendor's were offset by a tick | Re-measurement, then probing 30 vendor starts at the same instant | Explicit skew margin, as production needs for clock skew: 241 → ~10-80/day across later runs |
+| A1 | A start gate, then a cooldown, to stop vendor 429s | The gate left 241 429s; the cooldown made it 279. Windows' 15.6 ms timer is 18.75 sim-seconds, so our 60 s window and the vendor's were offset by a tick | Re-measurement, then probing 30 vendor starts at the same instant | Explicit skew margin, as production needs for clock skew: 241 → ~10-80/day, then 1-4/day after A7 |
 | A2 | Little's law says the 40 channels bind; written into Lane B's brief | 63 and 120 channels gave no gain. The model was wrong and had already propagated | Concurrency sweep; Lane B re-measured independently | Brief corrected; sweep rerun on main |
 | A3 | A green commit gate, and a "flaky" 1-in-20 test | `pytest \| tail -1 && git commit` passes on a red suite. The flake was a real bug: a worker blocked in the rate gate still dialed after SIGTERM | Investigating the flake instead of re-running it | Gates now use pytest's exit code; fix plus a regression test proven red (#4) |
 | A4 | A Python script to edit the RCA in place | It opened the file for writing, crashed on a cp1252 encoding error, and committed an empty file (`30214ea`) | File-size check after the scripted edit | Restored in `66834d7` |
 | A5 | A shared trunk channel budget, correct and fully green | Held the 40-channel cap with 0 429s, but cut 3-pod throughput to 2,300-3,500 dials/day. 120 idle workers polled an unindexed `COUNT(*)` 67k times | Throughput measurement; all tests still passed | Partial index, one poller per pod (#6) |
 | A6 | Fixes that passed every existing test | Five real bugs remained: no fencing token, so a pod frozen past its lease could mark the new owner's live call done; phone numbers leaking through exception tracebacks; no `vendor 429` log line, so the 429-storm alarm could never fire; "3 attempts per day" built as "3 attempts ever", dropping unreachable borrowers permanently; claiming during the 18:50-19:00 no-start window | A deliberate second-pass audit, each bug proven by a test red on main (`1118fc0`) | Five fixes in #7. One suspect, timestamp ordering, was disproved and dropped |
+| A7 | The start token taken before the attempt-row DB write | An await between the token and the vendor's timestamp widened the window offset past the 20 s skew margin. Bursty minutes still drew 36-121 429s on an untuned seed | Lane B's untuned-scenario run (seed 99: 121 429s), then a clean 3 × 3 A/B on the same machine | Token taken right before the dial: 429s 36-81 → 1-4, dials +2.5% (#20) |
 | B1 | A region commit | It left ECS on `var.public_subnet_ids`, which the same commit deleted | Re-reading `main.tf` before moving on | Amended before push |
 | B2 | An explanatory comment in `rds.tf` | It quoted the old DB password literally | Grepping for credential strings | Amended before push |
 | B3 | A 20/20 split of the 40 channels across dialers | It forgot the 30 starts/min, so Lane A's per-process gate gave 2 × 28 = 56/min | Reading Lane A's `config.py` | `53f2a6d`, later superseded by the shared trunk budget (#6) |
@@ -100,11 +101,11 @@ The last two rows are the argument for the whole pipeline. B6 was invisible to e
 
 ## Gate effectiveness
 
-Measurement was the highest-yield gate, at four catches. CI was the highest-leverage one: it caught the only error that had already survived both a human and an AI review.
+Measurement was the highest-yield gate, at five catches. CI was the highest-leverage one: it caught the only error that had already survived both a human and an AI review.
 
 | Gate | Caught | Cost | When it was available |
 |---|---|---|---|
-| Measurement against the CDR ledger, ≥ 2 seeds | A1, A2, A5, B5 | Minutes per run | From the baseline |
+| Measurement against the CDR ledger, ≥ 2 seeds and untuned scenarios | A1, A2, A5, A7, B5 | Minutes per run | From the baseline |
 | Second-pass audit with red-first tests | A6 (5 bugs) | ~25 minutes | Only because time was reserved for it |
 | CI pipeline | B6, formatting drift | One-time setup, then free | Late, from #12 |
 | Human re-read of the diff before push | B1, B4 | Seconds | Always |
@@ -122,7 +123,7 @@ Three things follow from the table.
 
 ## Timeline by phase
 
-Two hours and twelve minutes, read forward. Times come from the git history.
+About two and a half hours, read forward. Times come from the git history.
 
 | Phase | Window | Both lanes | Checks that fired |
 |---|---|---|---|
@@ -136,6 +137,7 @@ Two hours and twelve minutes, read forward. Times come from the git history.
 | Ops hardening | 12:42-13:00 | Logs to stdout (CloudWatch had seen nothing), CI, TLS-only SQS and RDS, state backend, security audit | Lead trial-merged on main: 52 pass (#12) |
 | Company follow-ups | 13:00-13:08 | Credential guard, affected-borrower list, ops pause switch, safe-restart runbook, append-mode logs, lease margin 300 s | Guard verified on the 24-Nov tree. 614 affected borrowers on that code, 0 after. History deliberately not rewritten, since the values had already shipped and only rotation helps. REPORT measured at exactly 6 A4 pages (#11) |
 | First CI run | 13:10-13:12 | Lead read the CI failures and the checkov results | B6 plus the formatting drift fixed in #16. Checkov 164 passed, 8 to triage; hadolint clean |
+| Final integration | 13:15-13:40 | B: one-setting requirement changes, a startup guard against unsafe topologies, untuned scenarios (#18). A: start token moved to the dial (#20). Lead: final AI log, checkov triage, consistency pass (#19) | A7 caught by Lane B's untuned seed; the A/B was itself rerun after the first one was contaminated by a branch switch mid-run. Each checkov finding dispositioned in `docs/SECURITY_AUDIT.md` |
 
 ## Evidence index
 
@@ -143,14 +145,14 @@ Every number below is reproducible from the repository.
 
 | Item | Count | Where |
 |---|---|---|
-| Reviewed and merged pull requests | 13 (#1-#12, #16) | PR history, with CI on every PR from #12 |
-| Tests | 52 | 28 Lane A (regression, audit, multi-pod, pause, remediation, credential guard), 18 Lane B (shutdown, health, stdout logging), 6 original |
+| Reviewed and merged pull requests | 16 (#1-#12, #16, #18-#20) | PR history, with CI on every PR from #12 |
+| Tests | 65 | 28 Lane A (regression, audit, multi-pod, pause, remediation, credential guard), 31 Lane B (shutdown, health, stdout logging, requirement changes), 6 original |
 | Tests committed red before their fix | 13 | `0a7a2cb` (8/8), `1118fc0` (5/5) |
 | Simulator scenarios, before and after | 5 | `results/` |
 | Concurrency sweeps | 1 per lane (Lane A: 1 seed; Lane B: 2 seeds) | `results/`, RCA, `docs/LANE_B_INFRA.md` |
 | Multi-pod experiments | 1, on 2 seeds | #6, `results/pods*.json` |
-| AI errors or gaps documented | 13 | The defect ledger above |
-| Static-analysis findings | checkov 164 passed, 8 to triage; hadolint clean | CI, #16 |
+| AI errors or gaps documented | 14 | The defect ledger above |
+| Static-analysis findings | checkov 164 passed, 8 findings each dispositioned; hadolint clean | CI; `docs/SECURITY_AUDIT.md` |
 | Secrets in prompts | 0 | Prompts excluded from the repo via `.gitignore` |
 
 ## What we would run from minute zero next time

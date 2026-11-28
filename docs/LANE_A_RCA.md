@@ -55,7 +55,7 @@ Implemented: `claim_due` (`pending→queued` in one `UPDATE … RETURNING`), `st
 | Option | Pros | Cons |
 |---|---|---|
 | a. React to 429 only (backoff) | No config | Finds the limit by breaking it |
-| **b. Client-side sliding-window gate: 28 starts per (60 s + 20 s skew margin), plus a cooldown after any 429 (chosen now)** | Removes ~98% of 429s | Per process; N pods need a shared budget |
+| **b. Client-side sliding-window gate: 28 starts per 80 s window (60 s + 20 s skew margin), ≈ 21/min, plus a cooldown after any 429 (chosen now)** | Removes ~98% of 429s | Per process; N pods need a shared budget |
 | c. Shared token bucket (Redis/DynamoDB) per trunk | Correct for many pods | New dependency; the target design (Part D) |
 
 **Where the AI got it wrong:** the first gate (28 per 60 s) still allowed 241 429s, and adding a cooldown alone made no difference (279). Probing showed 30 vendor starts stamped at the *same* sim instant: Windows `time.monotonic` ticks every 15.6 ms = 18.75 sim-s at 1200×, so our window and the vendor's are offset by up to a tick. Production has the same issue as clock skew plus network latency, hence the explicit skew margin. Result: 241 → 8-28 per day.

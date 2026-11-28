@@ -34,7 +34,7 @@ After the fix, across 2 seeds and 3 non-default scenarios: **dials ×4-14, never
 
 **D2. Hung calls.** **(a) Chosen: catch the timeout and release slot and claim in `finally`.** (b) A shorter no-answer timeout would cut real conversations, because the vendor reports only at call end. (c) A slot reaper treats the symptom and races the owner.
 
-**D3. Vendor rate.** (a) React to 429 only: finds the limit by breaking it. **(b) Chosen for now: a sliding-window gate of 28 starts per 60 s + 20 s skew margin, with a cooldown after any 429.** (c) Target design: a shared token bucket per trunk (Redis/DynamoDB) across pods.
+**D3. Vendor rate.** (a) React to 429 only: finds the limit by breaking it. **(b) Chosen for now (the token is taken right before the dial, which cut residual 429s on an untuned seed from 36-81 to 1-4/day): a sliding-window gate of 28 starts per 80 s window (60 s + 20 s skew margin), ≈ 21/min, with a cooldown after any 429.** (c) Target design: a shared token bucket per trunk (Redis/DynamoDB) across pods.
 
 **D4. Compliance edge case.** Assumption: the whole call must fit in 08:00-19:00, so no call starts after 18:50 (`last_start_buffer_s = dial_timeout_s`). It costs ~1.5% of the day and is one setting if Lender A's compliance desk says start time is what counts.
 
@@ -61,7 +61,7 @@ Raw JSON in `results/`; `python -m sim.compare` regenerates the tables. The simu
 | `--hang-rate 0.05` | 719 → **10,196** | 7,600 → 0 | 85 → 1,174 | 106 → 9 | 68 → 0 | 37 → 0 | 105 → 0 | 40 → 0 | 1,504 → 0 |
 | seed 42, hang 0.05, 3 replicas | 893 → **10,273** | 7,600 → 1 | 92 → 1,199 | 138 → 9 | 54 → 0 | 73 → 0 | 134 → 0 | 40 → 0 | 1,884 → 0 |
 
-Out-of-window dials and over-cap borrowers: 0 in every after-run; latest dial 18:49.
+Out-of-window dials and over-cap borrowers: 0 in every after-run; latest dial 18:49. The ~6k borrowers still `pending` at day end are retries scheduled after the window closed, not unmet demand (never-dialed is 0-15).
 
 **Concurrency sweep (after fix):** 20 → 5,695 dials · 40 → 10,600 · 63 → 11,478 · 120 → 11,505. Throughput stops rising at ~40; the **vendor start rate is the binding constraint**, not channels or pods.
 
@@ -121,7 +121,7 @@ Calls last up to **600 s**, but Fargate allows at most **120 s** from SIGTERM to
 Tests (`tests/test_shutdown.py`) raise a real SIGTERM against the real dispatcher: no CDR starts after SIGTERM, in-flight calls finish, `in_flight == 0`, no borrower `in_progress`.
 
 ### 4.4 Scaling decision
-Limits per trunk: 40 channels and 30 starts/min, so at most **1,800 starts/h whatever the pod count**. Both lanes measured independently (2 seeds; 20/40/63/80/120 channels): **20 → 40 doubles throughput** (8.8 → 16.9 starts/min, so channels bind there, implying a ~142 s mean holding time), then **the curve is flat** (~1,065/h at 63, 80 and 120). Above 40, our own pacing binds (28 starts per 80 s, including the skew margin). Correctness (0 duplicates, 0 stuck, 0 out of window) holds at every size.
+Limits per trunk: 40 channels and 30 starts/min, so at most **1,800 starts/h whatever the pod count**. Both lanes measured independently (2 seeds; 20/40/63/80/120 channels): **20 → 40 doubles throughput** (8.8 → 16.9 starts/min, so channels bind there, implying a ~142 s mean holding time), then **the curve is flat** (~1,065/h at 63, 80 and 120). Above 40, our own pacing binds (28 starts per 80 s window (60 s + 20 s skew margin), ≈ 21/min). Correctness (0 duplicates, 0 stuck, 0 out of window) holds at every size.
 
 **Decision: do not autoscale the dialer on CPU, ever.** The trunk budget is now **shared across pods in the DB** (D5): measured, 3 pods hold exactly 40 channels with ~30 429s a day, versus 84 channels and 9-15k 429s with per-process budgets. So pod count is free to change for **availability** (e.g. 2-3 dialers across AZs) without changing load on the trunk. Scale on *backlog per available token*, never CPU. Move the budget to Redis when DB polling becomes significant (§5). More throughput comes from more trunks or vendors and better connect rates, not pods.
 
@@ -199,18 +199,15 @@ Today RDS (~70%) and NAT (~20%) dominate. At scale AWS is **≈ ₹0.01 per dial
 3. What is the minimum gap after a PTP or a refusal, and does it span days? *Lender and compliance.*
 4. Is the window in IST or borrower-local time, and are Sundays and holidays excluded? *Compliance.*
 5. Is 30-day masked log retention acceptable, and how long must call records be kept? *DPO.*
-6. May lenders receive log exports at all, or only generated CDR reports? *DPO.*
-7. Does DR in ap-south-2 satisfy each lender's outsourcing contract? *Lender infosec.*
+6. Further questions (log exports to lenders, DR and outsourcing contracts): `docs/LANE_B_INFRA.md` §D.
 
 ## 6. Assumptions
 
-1. The 08:00-19:00 window applies to the whole call, so no call starts after 18:50 (`last_start_buffer_s`). **Lender compliance to confirm.**
-2. A vendor timeout (no final response in 600 s) counts as an attempt, since the phone may have rung; a 429 does not (vendor docs: not placed).
-3. The vendor CDR ledger read by `sim/report.py` is ground truth.
-4. One trunk = 40 channels, 30 starts/min; we pace at 28 per 80 s for skew headroom, enforced trunk-wide in the DB across all dialers (D5).
-5. The longest call is 600 s, so SQS visibility and the in-call lease are both 900 s (600 s + margin for teardown).
-6. Task protection blocks scale-in and deploy replacement but not infrastructure failure, which leases cover.
-7. The VPC (private subnets in ≥ 2 AZs, NAT or endpoints) exists outside this Terraform.
-8. Cost rates are assumed list prices, not verified online.
-9. The simulator runs on wall-clock time; every claim uses ≥ 2 seeds, and absolute totals vary between runs.
-10. **The shared trunk budget is only shared if the store is.** In this repo `pacer/main.py` gives each process its own in-memory store (the stand-in for RDS), so it is cross-task only once the store is backed by RDS, as in production. The simulator's `--dialers N` runs N pods on one store to model exactly that. Until then, keep `desired_count = 1` for dialers or restore the static split.
+1. The 08:00-19:00 window covers the whole call: no call starts after 18:50 (`last_start_buffer_s`). **Lender compliance to confirm.**
+2. A vendor timeout counts as an attempt (the phone may have rung); a 429 does not (vendor docs: not placed).
+3. The vendor CDR ledger (`sim/report.py`) is ground truth.
+4. One trunk = 40 channels and 30 starts/min, paced trunk-wide at 28 starts per 80 s window (60 s + 20 s skew margin), ≈ 21/min (D5).
+5. Longest call 600 s, so SQS visibility and the in-call lease are 900 s. Task protection covers scale-in and deploys; leases cover infrastructure failure.
+6. The VPC exists outside this Terraform. Cost rates are assumed list prices.
+7. The simulator runs on wall-clock time; every claim uses ≥ 2 seeds.
+8. **The trunk budget is shared only if the store is.** Here each process has an in-memory store (the stand-in for RDS). `pacer/main.py` therefore refuses any topology other than one process that both schedules and dials until the RDS adapter exists (Lane B, #18); `--dialers N` models the RDS case.
