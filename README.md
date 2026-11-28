@@ -88,4 +88,4 @@ All borrower data is synthetic. No real credentials are in this repo; `.env` is 
 
 ## How it was built
 
-The work ran as two parallel Claude Code lanes on one repo: Lane A (code root causes, Parts A/B) and Lane B (infrastructure and way forward, Parts C/D), split by file ownership with one interface contract. Every change went through a reviewed pull request and, from #12 on, CI. See the commit history and [`AI_LOG.md`](AI_LOG.md).
+Built by one engineer running two parallel Claude Code sessions (lanes) on one repo: Lane A (code root causes, Parts A/B) and Lane B (infrastructure and way forward, Parts C/D), split by file ownership with one interface contract. Every change went through a reviewed pull request and, from #12 on, CI. See the commit history and [`AI_LOG.md`](AI_LOG.md).
