@@ -154,7 +154,7 @@ Every number below is reproducible from the repository.
 
 | Item | Count | Where |
 |---|---|---|
-| Reviewed and merged pull requests | 16 (#1-#12, #16, #18-#20) | PR history, with CI on every PR from #12 |
+| Reviewed and merged pull requests | 16 during the build (#1-#12, #16, #18-#20); later CI and documentation PRs from #21 on | PR history, with CI on every PR from #12 |
 | Tests | 65 | 28 Lane A (regression, audit, multi-pod, pause, remediation, credential guard), 31 Lane B (shutdown, health, stdout logging, requirement changes), 6 original |
 | Tests committed red before their fix | 13 | `0a7a2cb` (8/8), `1118fc0` (5/5) |
 | Simulator scenarios, before and after | 5 | `results/` |
