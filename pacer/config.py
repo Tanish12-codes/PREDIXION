@@ -27,6 +27,14 @@ class PacerConfig:
     vendor_window_s: int = 60
     vendor_skew_margin_s: int = 20     # our clock vs the vendor's (latency, skew; 18.75 sim-s timer tick on Windows)
 
+    # --- trunk budget scope ---
+    # True: channels (max_concurrency) and start rate are ONE budget shared by
+    # every pod via the store. False: each process enforces its own copy
+    # (the 24-Nov behaviour, kept only to measure the difference).
+    shared_trunk_budget: bool = True
+    trunk_full_retry_s: float = 1.0    # first wait when all trunk channels are busy (sim-s)
+    trunk_full_retry_max_s: float = 4.0  # cap: ~1 channel turnover (40 ch / ~142 s holding)
+
     # --- claims / leases (multi-pod safety) ---
     queued_lease_s: int = 1800         # a claimed-but-not-started borrower returns to the pool after this
     lease_margin_s: int = 120          # in-call lease = dial_timeout_s + margin
