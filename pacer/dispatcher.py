@@ -45,6 +45,7 @@ class Dispatcher:
         self.accepting = True       # False once draining: no new queue items are taken
         self._idle = asyncio.Event()
         self._idle.set()
+        self._stop: Optional[asyncio.Event] = None  # the workers' stop event, once running
         self.stats = {"dropped_not_owner": 0, "deferred_window": 0, "rate_limited": 0, "timeouts": 0}
 
     def _lease(self):
@@ -64,8 +65,17 @@ class Dispatcher:
         finally:
             self.slots.release()
 
+    def _stopping(self) -> bool:
+        return not self.accepting or (self._stop is not None and self._stop.is_set())
+
     async def _dial_owned(self, b) -> None:
         await self.rate_gate.acquire()
+
+        # 1b. Shutdown may have begun while we waited for a slot or a start token.
+        #     Never start a new call after SIGTERM: hand the claim back untouched.
+        if self._stopping():
+            await self.store.release(b.id, self.clock.now(), None)
+            return
 
         # 2. Compliance gate at dial time (the queue may be minutes old).
         now = self.clock.now()
@@ -130,6 +140,7 @@ class Dispatcher:
             await self.store.close(borrower_id, outcome)
 
     async def worker(self, wid: int, stop: asyncio.Event) -> None:
+        self._stop = stop
         while not stop.is_set() and self.accepting:
             try:
                 item = await asyncio.wait_for(self.queue.get(), timeout=1.0)

@@ -215,3 +215,29 @@ def test_drain_hands_back_queued_work_and_waits_for_calls():
         assert "in_progress" not in statuses and "queued" not in statuses
         assert vendor.placed == [1]
     asyncio.run(go())
+
+
+def test_no_new_call_starts_after_drain_begins():
+    """A worker holding a claim while waiting for a start token must not dial once
+    shutdown has begun (found by Lane B's SIGTERM test: 10 CDRs after SIGTERM)."""
+    async def go():
+        cfg, clock, store, queue, vendor, slots, d = make(n=1)
+        await enqueue_via_scheduler(store, queue, clock, cfg)
+        gate_open = asyncio.Event()
+
+        class BlockedGate:
+            async def acquire(self):
+                await gate_open.wait()
+
+            def on_rate_limited(self):
+                pass
+
+        d.rate_gate = BlockedGate()
+        t = asyncio.create_task(d.handle(queue.get_nowait()))
+        await asyncio.sleep(0.05)       # worker now owns borrower 1, waiting on the gate
+        d.accepting = False             # SIGTERM -> drain()
+        gate_open.set()
+        await t
+        assert vendor.placed == []
+        assert row(store, 1)["status"] == "pending"
+    asyncio.run(go())
