@@ -1,54 +1,87 @@
-# VOIZ Campaign Pacer — debugging assessment
+# VOIZ Campaign Pacer: INC-2411 fix
 
-The pacer decides **who gets called, when, and how fast** in an outbound
-collections campaign run by an AI voice agent. It sits between the borrower book
-(database) and the telephony vendor (SIP trunk).
+The pacer decides **who gets called, when, and how fast** in an outbound collections campaign run by an AI voice agent. On 24-Nov-2026 it called borrowers twice, called after 19:00, collapsed in throughput and leaked borrower PII into logs. This repo contains the root-cause analysis, the code and infrastructure fixes, and the regression tests.
+
+**Start with [`REPORT.md`](REPORT.md)** (RCA, decisions, before/after, infra, way forward). Full detail: [`docs/LANE_A_RCA.md`](docs/LANE_A_RCA.md) (code) and [`docs/LANE_B_INFRA.md`](docs/LANE_B_INFRA.md) (infra). How AI was used: [`AI_LOG.md`](AI_LOG.md).
 
 ```
- borrowers DB ──► Scheduler (x2 replicas) ──► in-memory queue ──► Dispatcher workers (x40) ──► Telephony vendor
-                     every 60s, batch 200                         1 slot = 1 SIP channel          max 30 starts / 60s
+ borrowers DB ──► Scheduler ──claim/lease──► dial queue ──► Dispatcher workers ──rate gate──► Telephony vendor
+ (RDS Postgres)   (1 replica in prod)        (SQS)          (1 slot = 1 SIP channel)            30 starts / 60 s, 40 channels
 ```
 
-In production the in-memory queue is **SQS**, the SQLite store is **RDS Postgres**, and
-each pacer runs as an **ECS Fargate task** (see `infra/`). Some incident symptoms come
-from the code, some from the infrastructure, and some from both together.
+## Approach
 
-Read `INCIDENT.md` first.
+1. **Reproduce:** run the simulator on the 24-Nov code and record the baseline (`results/before_*.json`).
+2. **Prove each cause:** a log line, a report metric, and a regression test that **fails on the original code** (commit `0a7a2cb`, all 8 red).
+3. **Fix with multi-pod safety:** every borrower state change is an atomic compare-and-set with a lease, so duplicate deliveries, extra replicas and killed tasks cannot cause a second call or strand a borrower.
+4. **Verify:** before/after on 2 seeds and 3 non-default scenarios, plus a concurrency sweep (`results/`, `python -m sim.compare`).
+5. **Infra as code:** Terraform, Dockerfile and entrypoint reviewed and fixed for security, data residency (ap-south-1), secrets, IAM, logging, safe shutdown, scaling and alarms. Nothing is deployed.
 
-## Layout
+## Setup
 
-| Path | What it is | Can you change it? |
-|---|---|---|
-| `pacer/` | The service | Yes |
-| `pacer/telephony.py` | Mock vendor. Behaves like the real vendor's API docs | **No** |
-| `sim/run_campaign.py` | Replays one calling day (07:55 to 20:00 IST) in about 40 seconds | Yes, but only to add flags or instrumentation |
-| `sim/report.py` | The measurement harness. Reads vendor CDRs and the DB | **No** |
-| `tests/` | Existing unit tests (they all pass) | Yes. Add your own |
-| `pacer/main.py` | Container entrypoint | Yes |
-| `infra/main.tf` | Production AWS infrastructure (ECS Fargate, SQS, RDS, IAM, CloudWatch) as deployed on 24-Nov | Yes |
-| `Dockerfile`, `.env` | Container build and local settings as committed | Yes |
+Requires **Python 3.11+**.
+
+**Linux / macOS / WSL**
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Windows (PowerShell)**
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+`requirements.txt` has `pytest` and `tzdata`. The service itself uses only the standard library. `tzdata` is needed where the OS has no IANA time-zone database (Windows, slim containers); without it `ZoneInfo("Asia/Kolkata")` fails.
 
 ## Run
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt     # pytest only; the service uses the standard library
-python -m pytest -q
-python -m sim.run_campaign                     # default production-like day
-python -m sim.run_campaign --help              # scenario knobs (replicas, hang-rate, seed, concurrency)
-python -m sim.run_campaign --json out/before.json
+python -m pytest -q                                   # all tests, including INC-2411 regressions
+python -m sim.run_campaign                            # one simulated calling day (~40 s), prints the health report
+python -m sim.run_campaign --seed 42 --replicas 3     # non-default scenario
+python -m sim.run_campaign --hang-rate 0.05 --json out.json
+python -m sim.compare                                 # before/after tables from results/*.json
 ```
 
-Logs go to `logs/pacer.log`. Python 3.11 or newer.
+The compliance block of the report should show **0** for duplicates, dials after PTP, over-cap, out-of-window, burned attempts and PII log lines. The simulator runs on a real-time clock, so totals move a little between runs.
 
-The simulation runs on a real-time clock, so numbers move about ±10% between
-runs. Compare runs on the same machine, and use several seeds before you claim
-a fix works.
+**Infrastructure (static checks only, no AWS account needed)**
+```bash
+cd infra && terraform init -backend=false && terraform validate
+checkov -d infra          # or: tfsec infra
+hadolint Dockerfile
+docker build -t voiz-pacer .
+```
 
-## Infrastructure
+## What changed
 
-You do **not** need an AWS account, and you should not deploy anything. Review and fix
-the Terraform and Dockerfile as code. You may use any static tools (for example
-`terraform fmt` and `terraform validate`, `checkov`, `tfsec`, `hadolint`, `docker build`)
-or LocalStack if you have them. Treat their findings as input to your judgement, not as
-the answer.
+| Area | Files | Summary |
+|---|---|---|
+| Code root causes | `pacer/dispatcher.py`, `store.py`, `scheduler.py`, `compliance.py`, `slots.py`, `retry.py`, `ratelimit.py`, `logging_utils.py`, `config.py` | Slot leak on vendor hang, duplicate/stale dials, 19:00 window, attempts on 429, PII in logs, vendor pacing |
+| Shutdown and health | `pacer/main.py`, `pacer/shutdown.py`, `pacer/health.py` | SIGTERM drain, ECS task protection, a health check that measures real progress |
+| Infrastructure | `infra/*.tf`, `Dockerfile`, `.dockerignore`, `.env.example` | Private encrypted RDS, Secrets Manager, least-privilege IAM, ap-south-1, SQS visibility + DLQ, no CPU autoscaling, alarms, log retention |
+| Tests | `tests/test_regressions.py`, `tests/test_shutdown.py`, `tests/test_health.py` | Fail on the 24-Nov code, pass now |
+
+`pacer/telephony.py` (vendor) and `sim/report.py` (measurement harness) are **unchanged**: `git diff d14300a -- pacer/telephony.py sim/report.py` is empty.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `pacer/` | The service |
+| `sim/run_campaign.py` | Replays one calling day (07:55-20:00 IST) |
+| `sim/report.py` | Measurement harness: reads vendor CDRs and the DB (unchanged) |
+| `sim/compare.py` | Builds the before/after tables from `results/` |
+| `tests/` | Original tests + regression, shutdown and health tests |
+| `infra/` | Terraform for ECS Fargate, SQS, RDS, IAM, KMS, CloudWatch |
+| `results/` | Simulator JSON, before (`d14300a`) and after |
+| `docs/` | Detailed write-ups per area |
+
+All borrower data is synthetic. No real credentials are in this repo; `.env` is git-ignored and `.env.example` holds placeholders only.
+
+## Team
+
+Two engineers worked in parallel lanes on one repo, each with an AI agent: Lane A (code root causes, Parts A/B) and Lane B (infrastructure and way forward, Parts C/D). Every change went through a reviewed pull request; see the commit history and [`AI_LOG.md`](AI_LOG.md).
