@@ -204,7 +204,10 @@ def test_drain_hands_back_queued_work_and_waits_for_calls():
         cfg, clock, store, queue, vendor, slots, d = make(n=3, capacity=1, script=["hang"])  # a live 10-min call
         await enqueue_via_scheduler(store, queue, clock, cfg)
         first = asyncio.create_task(d.handle(queue.get_nowait()))
-        await asyncio.sleep(0.01)
+        for _ in range(200):  # poll: Windows timers tick at ~15 ms
+            if d.in_flight:
+                break
+            await asyncio.sleep(0.005)
         assert d.in_flight == 1
         assert await d.drain(timeout_s=2.0) is True
         await first
