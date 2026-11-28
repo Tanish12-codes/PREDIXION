@@ -7,8 +7,6 @@ import asyncio
 import signal
 from datetime import datetime, timedelta
 
-import pytest
-
 from pacer.clock import IST, SimClock
 from pacer.config import PacerConfig
 from pacer.main import Service
@@ -89,10 +87,6 @@ def test_drain_times_out_and_cancels_when_calls_outlive_the_budget():
     assert svc.tel.active == 0     # cancelled calls are no longer counted live
 
 
-@pytest.mark.xfail(strict=False, reason=(
-    "Needs Lane A: dispatcher catches the dial timeout and releases slot + claim in "
-    "finally. On the baseline a hung call raises TimeoutError past handle() and the "
-    "borrower stays in_progress forever (40 stuck in the seed-7 baseline)."))
 def test_hung_calls_time_out_cleanly_and_leave_nothing_in_progress():
     async def go():
         svc, tel, store, _ = _service(hang_rate=1.0, n=10, concurrency=5)

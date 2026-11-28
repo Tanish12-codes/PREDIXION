@@ -42,20 +42,16 @@ async def drain(dispatcher, worker_tasks: Iterable[asyncio.Task], timeout_s: flo
                 in_flight: Callable[[], int]) -> bool:
     """Wait for in-flight calls to end. Returns True if everything finished in time.
 
-    Uses Lane A's ``dispatcher.drain(timeout_s)`` when present (interface contract).
-    Until that merges, falls back to waiting for the worker tasks: a worker only
-    checks the stop event between items, so a worker task completing means its
-    current call has ended.
+    ``dispatcher.drain`` stops intake and hands queued claims back; we then wait for
+    the worker tasks, since a worker finishing means its current call has ended.
     """
     worker_tasks = list(worker_tasks)
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout_s
-    contract_drain = getattr(dispatcher, "drain", None)  # TODO: drop guard once Lane A merges
-    if contract_drain is not None:
-        try:
-            await asyncio.wait_for(contract_drain(timeout_s), timeout=timeout_s)
-        except asyncio.TimeoutError:
-            pass
+    try:
+        await asyncio.wait_for(dispatcher.drain(timeout_s), timeout=timeout_s)
+    except asyncio.TimeoutError:
+        pass
     remaining = max(deadline - loop.time(), 0.0)
     if worker_tasks:
         _, pending = await asyncio.wait(worker_tasks, timeout=remaining)

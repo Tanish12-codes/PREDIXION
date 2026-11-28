@@ -39,8 +39,7 @@ PROTECTION_RENEW_S = 300.0
 class DialTracker:
     """Wraps the vendor client without changing it (telephony.py is frozen).
 
-    Records live calls and the last dial start, for the health check, task
-    protection and the drain fallback until Lane A's dispatcher.in_flight merges.
+    Records the last dial start for the health check's "backlog but no dials" rule.
     """
 
     def __init__(self, inner):
@@ -81,8 +80,7 @@ class Service:
         self._protected_at: Optional[float] = None
 
     def in_flight(self) -> int:
-        # Lane A contract: dispatcher.in_flight. TODO: drop the fallback once merged.
-        return int(getattr(self.dispatcher, "in_flight", self.tel.active))
+        return self.dispatcher.in_flight
 
     def _heartbeat_once(self) -> None:
         now = time.time()
@@ -150,8 +148,7 @@ async def serve() -> int:
     cfg = PacerConfig(max_concurrency=channels, workers=channels)
     # The vendor's 30 starts/min is per TRUNK; Lane A's StartRateGate is per
     # process. Each task gets its share (infra/ecs.tf), else N tasks = N x 28/min.
-    # getattr guard: the field arrives with Lane A's config change.
-    if "VENDOR_START_LIMIT" in os.environ and hasattr(cfg, "vendor_start_limit"):
+    if "VENDOR_START_LIMIT" in os.environ:
         cfg.vendor_start_limit = int(os.environ["VENDOR_START_LIMIT"])
     clock = SimClock(datetime.now(IST), speed=1.0)
     setup_logging(os.getenv("LOG_PATH", "logs/pacer.log"))
