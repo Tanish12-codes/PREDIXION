@@ -1,4 +1,6 @@
-1. Making sure each borrower only gets called once
+# Decisions
+
+## 1. Making sure each borrower only gets called once
 What we went with: the database itself decides who owns a borrower. We added a lease plus a counter that goes up every time ownership changes hands.
 
 * `claim_due` picks up borrowers that are due and flips them from `pending` to `queued` in a single database update, so two workers can't both grab the same one.
@@ -15,7 +17,8 @@ What we turned down:
 Why this one: it stays correct no matter how many schedulers, pods or repeat deliveries are in play, and Postgres already gives us the pieces to do it (`FOR UPDATE SKIP LOCKED`).
 What the docs say to do later: once volume grows, give each lender its own state machine, partition by lender, and index on `(lender_id, status, next_attempt_at)` (REPORT §5).
 Proof it works: duplicates dropped from 128 to 0 on seed 7, and from 381 to 0 with 3 replicas running. The audit also caught bug A6 (the counter was missing entirely), fixed in #7.
-2. Where we track how many phone lines are in use
+
+## 2. Where we track how many phone lines are in use
 What we went with: one shared count for the whole trunk, stored in the Postgres database we already have.
 
 * We work out how many lines are busy by counting live call leases, and we do that inside the same single database operation that claims the borrower.
@@ -38,11 +41,12 @@ Things we got wrong on the way:
 * A5: the first shared version throttled us down to about 3,000 dials a day. Fixed with an index and by cutting polling to one worker per pod.
 * A7: claiming the allowance before the database write produced 36 to 81 rejections. Moving the claim to the dial itself brought that down to 1 to 4.
 
-3. Not calling anyone after 7pm
+
+## 3. Not calling anyone after 7pm
 What we went with: no call may start after 18:50 (`last_start_buffer_s = dial_timeout_s = 600 s`). Even a call that runs the full 10 minutes finishes by 19:00.
 
 * The check happens at dial time, twice, once before claiming the allowance and once after, and again in the scheduler.
-* The cutoff is now exclusive. The old check used `hour <= 19`, which let 19:00 through.
+* The cutoff is now exclusive. The old check used `hour <= 19`, which let the entire 19:00 hour through (19:00-19:59), so the 19:20 and 19:41 calls got out.
 
 Source: REPORT D4, PRs [#1](https://github.com/Tanish12-codes/PREDIXION/pull/1) and [#7](https://github.com/Tanish12-codes/PREDIXION/pull/7).
 What we turned down:
