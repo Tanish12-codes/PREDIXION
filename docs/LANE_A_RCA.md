@@ -120,3 +120,11 @@ Out-of-window dials and over-cap borrowers are 0 in every after-run; the latest 
 6. A pod killed mid-call left borrowers `in_progress` forever: no lease, no recovery (fixed by D1 leases).
 7. Exception messages logged the phone number (`dispatcher.py:55`).
 8. On Windows the simulator needs `tzdata`, and the 15.6 ms timer makes sim time coarse (18.75 sim-s steps); this affects rate-limit precision only.
+9. **Found in the second-pass audit of our own fixes** (tests in `tests/test_audit.py`, all failing on `75f20a6`):
+   - no fencing token, so a pod paused past its lease could overwrite the new owner's live call;
+   - "3 attempts per day" implemented as "3 ever": capped no-answer borrowers were closed permanently, and attempts never reset across days;
+   - no `vendor 429` log line, so the 429-storm alarm in `infra/alarms.tf` could never fire;
+   - phone numbers leaked through formatted exception tracebacks;
+   - the scheduler claimed borrowers in the 18:50-19:00 no-start window.
+
+   One suspect was disproved and dropped: ISO timestamps without microseconds still sort correctly against those with them.
