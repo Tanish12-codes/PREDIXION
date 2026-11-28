@@ -34,3 +34,17 @@ variable "image_uri" {
     error_message = "image_uri must be pinned by @sha256 digest or a vX.Y.Z tag, never :latest."
   }
 }
+
+# Where the paging alarms go (C5). e.g. [{ protocol = "https", endpoint = "<on-call webhook>" }]
+variable "pager_endpoints" {
+  type = list(object({
+    protocol = string
+    endpoint = string
+  }))
+  default = []
+
+  validation {
+    condition     = alltrue([for e in var.pager_endpoints : contains(["https", "email"], e.protocol)])
+    error_message = "pager endpoints must be https (on-call tool) or email."
+  }
+}

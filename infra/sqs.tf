@@ -31,6 +31,23 @@ resource "aws_sqs_queue" "dial_queue" {
   })
 }
 
+# Security audit: refuse any non-TLS access to the queues (borrower ids in transit).
+resource "aws_sqs_queue_policy" "tls_only" {
+  for_each  = { dial = aws_sqs_queue.dial_queue, dlq = aws_sqs_queue.dial_dlq }
+  queue_url = each.value.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "DenyInsecureTransport"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "sqs:*"
+      Resource  = each.value.arn
+      Condition = { Bool = { "aws:SecureTransport" = "false" } }
+    }]
+  })
+}
+
 resource "aws_sqs_queue_redrive_allow_policy" "dial_dlq" {
   queue_url = aws_sqs_queue.dial_dlq.id
   redrive_allow_policy = jsonencode({

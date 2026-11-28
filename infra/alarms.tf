@@ -6,6 +6,17 @@ resource "aws_sns_topic" "page" {
   kms_master_key_id = aws_kms_key.data.arn
 }
 
+# Security audit: the topic had no subscriber, so every alarm paged nobody.
+# Endpoints (on-call tool HTTPS webhook, or email) come from a variable, never
+# hard-coded. An empty list is allowed (CI/validate) but means alarms page nobody:
+# the prod tfvars must set it.
+resource "aws_sns_topic_subscription" "page" {
+  for_each  = { for e in var.pager_endpoints : e.endpoint => e }
+  topic_arn = aws_sns_topic.page.arn
+  protocol  = each.value.protocol
+  endpoint  = each.value.endpoint
+}
+
 # ---- log-derived metrics (work with today's log lines, no code change)
 resource "aws_cloudwatch_log_metric_filter" "dials" {
   name           = "voiz-pacer-dials"

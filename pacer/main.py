@@ -11,6 +11,7 @@ gathered forever and was SIGKILLed mid-call.
 import asyncio
 import logging
 import os
+import sys
 import time
 from datetime import datetime
 from typing import Optional
@@ -20,7 +21,7 @@ from .compliance import within_calling_window
 from .config import PacerConfig
 from .dispatcher import Dispatcher
 from .health import HEALTH_PATH, write_state
-from .logging_utils import setup_logging
+from .logging_utils import RedactingFormatter, RedactPIIFilter, setup_logging
 from .scheduler import Scheduler
 from .shutdown import TaskProtection, drain, install_signal_handlers
 from .slots import SlotPool
@@ -145,17 +146,34 @@ class Service:
         return clean
 
 
+def log_to_stdout(logger: logging.Logger) -> logging.Handler:
+    """Also send pacer logs to stdout, with the same PII redaction as the file.
+
+    The ECS awslogs driver only ships the container's stdout/stderr. setup_logging
+    writes to a file only (propagate=False), so in production nothing reached
+    CloudWatch: every log-metric alarm (dials, out-of-window, PII, 429) would
+    stay silent, and the file dies with the task.
+    """
+    h = logging.StreamHandler(sys.stdout)
+    # RedactingFormatter masks the whole formatted line, incl. tracebacks, which
+    # the record filter alone misses (a vendor error text with a mobile number).
+    h.setFormatter(RedactingFormatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    h.addFilter(RedactPIIFilter())
+    logger.addHandler(h)
+    return h
+
+
 async def serve() -> int:
-    # MAX_CONCURRENCY is this task's share of the trunk (infra/ecs.tf). Workers
-    # beyond the slot count only wait on slots; 0 = scheduler-only task, no dialing.
+    # MAX_CONCURRENCY / VENDOR_START_LIMIT are the WHOLE trunk's budget: the
+    # dispatcher enforces them trunk-wide through the store (Lane A D5), so every
+    # dialer gets the full figure (infra/ecs.tf). Workers beyond the channel count
+    # only wait; MAX_CONCURRENCY=0 = scheduler-only task, no dialing.
     channels = int(os.getenv("MAX_CONCURRENCY", "40"))
     cfg = PacerConfig(max_concurrency=channels, workers=channels)
-    # The vendor's 30 starts/min is per TRUNK; Lane A's StartRateGate is per
-    # process. Each task gets its share (infra/ecs.tf), else N tasks = N x 28/min.
     if "VENDOR_START_LIMIT" in os.environ:
         cfg.vendor_start_limit = int(os.environ["VENDOR_START_LIMIT"])
     clock = SimClock(datetime.now(IST), speed=1.0)
-    setup_logging(os.getenv("LOG_PATH", "logs/pacer.log"))
+    log_to_stdout(setup_logging(os.getenv("LOG_PATH", "logs/pacer.log")))
     store = Store(clock)
     svc = Service(cfg, clock, store, MockTelephony(clock),
                   run_scheduler=os.getenv("RUN_SCHEDULER", "false") == "true")

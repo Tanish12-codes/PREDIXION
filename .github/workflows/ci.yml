@@ -1,0 +1,78 @@
+# CI for the pacer: tests, Terraform checks, IaC/Dockerfile scanning, secret scanning.
+# Exists because none of terraform validate / checkov / hadolint could be run on the
+# hackathon machines (docs/LANE_B_INFRA.md C2). Action pins are major versions;
+# pin to commit SHAs (Dependabot) before relying on this for production.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # need the baseline commit for the frozen-file check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --no-cache-dir -r requirements.txt tzdata
+      - run: python -m pytest -q
+      # The two frozen files must stay byte-identical to the baseline import.
+      - name: frozen files unchanged
+        run: git diff --exit-code d14300a -- pacer/telephony.py sim/report.py
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+      - run: terraform fmt -check -recursive -diff
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  checkov:
+    # Findings are input to judgement (brief): reported, triaged in the PR, not
+    # blindly fixed. soft_fail until the first triage pass is recorded.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra
+          framework: terraform
+          soft_fail: true
+          output_format: cli
+
+  hadolint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
+
+  gitleaks:
+    # Scans the commits in each PR. Full-history scans would always flag the
+    # baseline import (d14300a), which carries the 24-Nov credentials as evidence;
+    # those are treated as compromised and rotated, not "fixed" by rewriting history.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
