@@ -14,7 +14,8 @@ import os
 import sys
 import time
 from datetime import datetime
-from typing import Optional
+from datetime import time as dt_time
+from typing import Mapping, Optional
 
 from .clock import IST, SimClock
 from .compliance import within_calling_window
@@ -163,20 +164,84 @@ def log_to_stdout(logger: logging.Logger) -> logging.Handler:
     return h
 
 
-async def serve() -> int:
-    # MAX_CONCURRENCY / VENDOR_START_LIMIT are the WHOLE trunk's budget: the
-    # dispatcher enforces them trunk-wide through the store (Lane A D5), so every
-    # dialer gets the full figure (infra/ecs.tf). Workers beyond the channel count
-    # only wait; MAX_CONCURRENCY=0 = scheduler-only task, no dialing.
-    channels = int(os.getenv("MAX_CONCURRENCY", "40"))
+def _hhmm(value: str) -> dt_time:
+    hh, mm = value.split(":")
+    return dt_time(int(hh), int(mm))
+
+
+def config_from_env(env: Mapping[str, str]) -> PacerConfig:
+    """Every requirement the business can change live is one env var (set in
+    infra/ecs.tf), validated here so a bad value fails at start, not mid-campaign.
+
+      MAX_CONCURRENCY      trunk channels (the WHOLE trunk; shared via the store, D5)
+      VENDOR_START_LIMIT   starts per vendor window (28 = vendor's 30 minus skew headroom)
+      DIAL_TIMEOUT_S       hard cap on one call
+      WINDOW_START/END     calling window, "HH:MM" IST, end exclusive
+      LAST_START_BUFFER_S  no call starts later than WINDOW_END minus this
+                           (default = DIAL_TIMEOUT_S: the whole call fits the window)
+    """
+    channels = int(env.get("MAX_CONCURRENCY", "40"))
     cfg = PacerConfig(max_concurrency=channels, workers=channels)
-    if "VENDOR_START_LIMIT" in os.environ:
-        cfg.vendor_start_limit = int(os.environ["VENDOR_START_LIMIT"])
+    if "VENDOR_START_LIMIT" in env:
+        cfg.vendor_start_limit = int(env["VENDOR_START_LIMIT"])
+    if "DIAL_TIMEOUT_S" in env:
+        cfg.dial_timeout_s = int(env["DIAL_TIMEOUT_S"])
+    cfg.last_start_buffer_s = int(env.get("LAST_START_BUFFER_S", cfg.dial_timeout_s))
+    if "WINDOW_START" in env:
+        cfg.window_start = _hhmm(env["WINDOW_START"])
+    if "WINDOW_END" in env:
+        cfg.window_end = _hhmm(env["WINDOW_END"])
+    if channels < 0 or cfg.dial_timeout_s < 1 or (channels > 0 and cfg.vendor_start_limit < 1):
+        raise ValueError("need MAX_CONCURRENCY >= 0, DIAL_TIMEOUT_S >= 1, and "
+                         "VENDOR_START_LIMIT >= 1 on any task that dials")
+    if cfg.window_start >= cfg.window_end:
+        raise ValueError(f"calling window {cfg.window_start}-{cfg.window_end} is empty")
+    if not 0 <= cfg.last_start_buffer_s <= cfg.dial_timeout_s:
+        raise ValueError("LAST_START_BUFFER_S must be between 0 and DIAL_TIMEOUT_S")
+    return cfg
+
+
+class TopologyError(RuntimeError):
+    pass
+
+
+def check_topology(env: Mapping[str, str], channels: int) -> bool:
+    """Refuse to run a deployment shape the store cannot make safe.
+
+    The shared trunk budget, the leases and the queue are only shared when the
+    store is shared. This repo ships only an in-process store (SQLite + asyncio
+    queue). Started as separate ECS tasks, each would be its own pacer: the
+    scheduler service would fill a queue no dialer reads, and N dialers would
+    each spend the full 40-channel budget (24-Nov again, silently). So:
+      * STORE_BACKEND=memory (default): exactly one process that both schedules
+        and dials (DIALER_TASKS=1); the scheduler runs in-process.
+      * any other backend: fail fast until the RDS/SQS adapters exist, rather
+        than quietly falling back to memory in production.
+    Returns whether this process runs the scheduler.
+    """
+    backend = env.get("STORE_BACKEND", "memory")
+    if backend != "memory":
+        raise TopologyError(f"STORE_BACKEND={backend!r}: shared RDS/SQS store not implemented "
+                            "in this build; refusing to start with an unshared in-memory store")
+    dialers = int(env.get("DIALER_TASKS", "1"))
+    if dialers != 1:
+        raise TopologyError(f"DIALER_TASKS={dialers} with an in-memory store: the trunk budget "
+                            "and leases would not be shared between tasks")
+    run_scheduler = env.get("RUN_SCHEDULER", "true") == "true"
+    if channels > 0 and not run_scheduler:
+        raise TopologyError("dialer without an in-process scheduler would never receive work "
+                            "with an in-memory queue")
+    return run_scheduler
+
+
+async def serve() -> int:
+    env = os.environ
+    cfg = config_from_env(env)
+    run_scheduler = check_topology(env, cfg.max_concurrency)
     clock = SimClock(datetime.now(IST), speed=1.0)
-    log_to_stdout(setup_logging(os.getenv("LOG_PATH", "logs/pacer.log")))
+    log_to_stdout(setup_logging(env.get("LOG_PATH", "logs/pacer.log")))
     store = Store(clock)
-    svc = Service(cfg, clock, store, MockTelephony(clock),
-                  run_scheduler=os.getenv("RUN_SCHEDULER", "false") == "true")
+    svc = Service(cfg, clock, store, MockTelephony(clock), run_scheduler=run_scheduler)
     install_signal_handlers(asyncio.get_running_loop(), svc.shutdown)
     await svc.run()
     return 0

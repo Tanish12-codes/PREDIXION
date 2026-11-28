@@ -38,6 +38,28 @@ locals {
   # oversubscribe the trunk (was 2x during rollouts with maximum_percent=200).
   trunk_starts_per_min = 28 # 2 below the vendor's 30: clock-skew headroom
 
+  # Requirements the business may change: one line each, validated at task start
+  # by pacer/main.py config_from_env (a bad value fails the deploy, the circuit
+  # breaker rolls back, no call is placed under a wrong rule).
+  # Window is IST (RBI FPC), end exclusive. DIAL_TIMEOUT_S is the hard cap on one
+  # call. LAST_START_BUFFER_S=600 means the whole call must fit in the window;
+  # 0 means only the start time must (the 18:58 -> 19:04 question).
+  calling_rules = [
+    { name = "WINDOW_START", value = "08:00" },
+    { name = "WINDOW_END", value = "19:00" },
+    { name = "DIAL_TIMEOUT_S", value = "600" },
+    { name = "LAST_START_BUFFER_S", value = "600" },
+  ]
+
+  # Deployment-shape guard (pacer/main.py check_topology). This stack is the
+  # shared-store shape (2 dialers + 1 scheduler), which is only safe once the
+  # store is RDS/SQS-backed. Until those adapters exist the tasks refuse to start
+  # instead of running as disconnected in-memory pacers that look healthy.
+  topology_env = [
+    { name = "STORE_BACKEND", value = "rds" },
+    { name = "DIALER_TASKS", value = tostring(local.dialer_tasks) },
+  ]
+
   base_env = [
     { name = "DB_HOST", value = aws_db_instance.pacer.address },
     { name = "DB_NAME", value = "pacer" },
@@ -89,7 +111,7 @@ resource "aws_ecs_task_definition" "pacer" {
     # idle tasks for scale-in/deploys. Hard kills (AZ loss, OOM) still happen;
     # Lane A's lease expiry returns those borrowers to pending.
     stopTimeout = 120
-    environment = concat(local.base_env, [
+    environment = concat(local.base_env, local.calling_rules, local.topology_env, [
       { name = "RUN_SCHEDULER", value = each.value.run_scheduler },
       { name = "MAX_CONCURRENCY", value = each.value.max_concurrency },
       { name = "VENDOR_START_LIMIT", value = each.value.starts },
