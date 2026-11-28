@@ -144,7 +144,10 @@ class Service:
 
 
 async def serve() -> int:
-    cfg = PacerConfig(max_concurrency=int(os.getenv("MAX_CONCURRENCY", "40")))
+    # MAX_CONCURRENCY is this task's share of the trunk (infra/ecs.tf). Workers
+    # beyond the slot count only wait on slots; 0 = scheduler-only task, no dialing.
+    channels = int(os.getenv("MAX_CONCURRENCY", "40"))
+    cfg = PacerConfig(max_concurrency=channels, workers=channels)
     clock = SimClock(datetime.now(IST), speed=1.0)
     setup_logging(os.getenv("LOG_PATH", "logs/pacer.log"))
     store = Store(clock)
