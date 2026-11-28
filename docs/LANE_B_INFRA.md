@@ -51,7 +51,7 @@ Ranked by harm × likelihood. Each item is one commit on `lane-b/infra-security`
 - **Per-lender KMS keys.** This is part of multi-tenancy (D).
 - **RDS IAM-auth user creation (`pacer_app`).** It needs a migration, not Terraform.
 
-**Static tools.** `terraform`, `checkov`, `tfsec`, `hadolint` and `docker` were **not available on this machine, so they were not run locally**. I'm not claiming a clean scan. They now run in CI on every PR (`.github/workflows/ci.yml`): pytest, the frozen-file byte check, `terraform fmt/validate`, checkov (soft-fail until triaged), hadolint and gitleaks on PR commits. tfsec is omitted because it is deprecated in favour of Trivy, and checkov covers the same ground. Dependabot keeps the pins current. In their place, a script checked brace balance, that every `aws_*.name` reference resolves to a declared resource, and that every `var.*` is declared: 0 missing. The first action for a reviewer with the tools is `terraform fmt -check && terraform init -backend=false && terraform validate && checkov -d infra && hadolint Dockerfile`. I'd expect checkov to flag the 443 egress to `0.0.0.0/0` (the vendor API is on the internet; accepted) and SNS/SQS policies. I'd triage those, not blanket-fix them.
+**Static tools.** `terraform`, `checkov`, `tfsec`, `hadolint` and `docker` were **not available on this machine, so they were not run locally**. I'm not claiming a clean scan. **Update:** CI (#12) now runs them on every PR; after the #16 fixes `terraform validate`/`fmt` pass, hadolint is clean, and checkov's 8 findings are triaged in `docs/SECURITY_AUDIT.md`. They now run in CI on every PR (`.github/workflows/ci.yml`): pytest, the frozen-file byte check, `terraform fmt/validate`, checkov (soft-fail until triaged), hadolint and gitleaks on PR commits. tfsec is omitted because it is deprecated in favour of Trivy, and checkov covers the same ground. Dependabot keeps the pins current. In their place, a script checked brace balance, that every `aws_*.name` reference resolves to a declared resource, and that every `var.*` is declared: 0 missing. The first action for a reviewer with the tools is `terraform fmt -check && terraform init -backend=false && terraform validate && checkov -d infra && hadolint Dockerfile`. I'd expect checkov to flag the 443 egress to `0.0.0.0/0` (the vendor API is on the internet; accepted) and SNS/SQS policies. I'd triage those, not blanket-fix them.
 
 ## C3. Safe shutdown
 
@@ -63,9 +63,9 @@ Ranked by harm × likelihood. Each item is one commit on `lane-b/infra-security`
 3. **Recover what still dies.** AZ loss, OOM and Fargate maintenance are hard kills. Lane A's lease (`dial_timeout_s + 120 s`) expires, and `claim_due` returns the borrower to the pool. Nobody is stranded `in_progress`.
 
 **Tests** (`tests/test_shutdown.py`, real Dispatcher/Store/MockTelephony at 1200× speed):
-- After `signal.raise_signal(SIGTERM)` there are **no CDRs started later than 1 sim-second after SIGTERM**, in-flight calls finish, `in_flight == 0`, no borrower is `in_progress`, and every attempt has `ended_at`.
+- After `signal.raise_signal(SIGTERM)` there are **no CDRs started later than ~2 timer ticks (40 sim-s) after SIGTERM** (widened from 1 sim-s in #11: on Windows the handler runs via `call_soon_threadsafe` and timers tick every 18.75 sim-s), in-flight calls finish, `in_flight == 0`, no borrower is `in_progress`, and every attempt has `ended_at`.
 - When calls outlive the budget, the drain reports `clean=False` and exits inside the budget instead of hanging.
-- Hung calls time out and leave nothing in_progress with full slots. This is **xfail on baseline** (it fails with `slots.free == 0`, Lane A's leak) and **XPASS on Lane A's branch**.
+- Hung calls time out and leave nothing in_progress with full slots. It failed on the baseline (`slots.free == 0`, Lane A's leak) and passes since Lane A's fix; the temporary `xfail` marker was removed in #5.
 - Task protection goes on while calls are live and off when idle, and is a no-op outside ECS.
 - Mutation check: removing the stop-event set makes the main drain test fail.
 
@@ -229,7 +229,7 @@ I'd add per-trunk `free_slots == 0 for 15 min` and `stuck in_progress > 0 past l
 1. The VPC has private subnets in ≥ 2 AZs with NAT or VPC endpoints for ECR, Logs, SQS, Secrets Manager and KMS. Terraform does not create the VPC.
 2. One trunk: 40 channels and 30 starts/min, from `telephony.py` and the brief. Lane A's 28/min (2 of headroom) is the budget we split.
 3. The trunk budget (40 channels, 28 starts/min) is enforced trunk-wide through the store (Lane A D5), so each dialer gets the full figure. This replaced the earlier static 20/14 split, whose weakness was half capacity when one dialer was down.
-4. The longest call is 600 s (`dial_timeout_s`), so the SQS visibility is 900 s and the lease is 720 s (Lane A).
+4. The longest call is 600 s (`dial_timeout_s`), so the SQS visibility is 900 s and the in-call lease is 900 s (Lane A: 600 s + 300 s teardown margin, raised from 720 s in #11).
 5. Task scale-in protection blocks scale-in and deployment replacement but not infrastructure failures, which lease expiry covers.
 6. The health thresholds (30 s, 15 min, 10 min) are tuned to the 600 s call cap, so a busy trunk is never "unhealthy".
 7. 30-day log retention is enough because call attempts in RDS are the audit record (DPO to confirm).
