@@ -12,5 +12,6 @@
 #   sqs.tf        dial queue + DLQ
 #   logs.tf       log group, retention, PII metric filter
 #   ecs.tf        cluster, ECR, task definitions, services
+#   alarms.tf     5 paging alarms + DLQ ticket alarm
 #
 # The as-deployed 24-Nov version is in commit d14300a.
