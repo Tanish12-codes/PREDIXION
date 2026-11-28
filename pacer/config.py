@@ -39,7 +39,8 @@ class PacerConfig:
 
     # --- claims / leases (multi-pod safety) ---
     queued_lease_s: int = 1800         # a claimed-but-not-started borrower returns to the pool after this
-    lease_margin_s: int = 120          # in-call lease = dial_timeout_s + margin
+    lease_margin_s: int = 300          # in-call lease = dial_timeout_s + margin; must exceed the
+                                       # time a timed-out call can take to be torn down
     rate_limited_retry_s: int = 60     # a 429 call was never placed: try again shortly, no attempt used
 
     # --- compliance (RBI Fair Practices Code / recovery-agent norms) ---
