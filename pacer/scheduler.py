@@ -5,7 +5,7 @@ Runs as N replicas (one per pacer pod) for high availability.
 import asyncio
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .clock import SimClock
 from .compliance import within_calling_window
@@ -35,7 +35,11 @@ class Scheduler:
             return 0
         if self.queue.qsize() >= self.cfg.queue_high_watermark:
             return 0
-        due = await self.store.fetch_due(now, self.cfg.max_attempts_per_day, self.cfg.batch_size)
+        # Atomic claim: concurrent replicas (or pods) can never enqueue the same
+        # borrower twice. Each replica only tops the queue up to the watermark.
+        room = min(self.cfg.batch_size, self.cfg.queue_high_watermark - self.queue.qsize())
+        lease = now + timedelta(seconds=self.cfg.queued_lease_s)
+        due = await self.store.claim_due(now, self.cfg.max_attempts_per_day, room, lease)
         for b in due:
             await self.queue.put(QueueItem(b.id, now))
         if due:

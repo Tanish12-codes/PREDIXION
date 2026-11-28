@@ -22,10 +22,21 @@ class PacerConfig:
     # --- dialing ---
     dial_timeout_s: int = 600          # hard cap on a single call (setup + conversation)
 
+    # --- vendor pacing (telephony.py: 30 starts / rolling 60 s / trunk) ---
+    vendor_start_limit: int = 28       # 2 below the vendor cap: headroom for clock skew between us and the vendor
+    vendor_window_s: int = 60
+    vendor_skew_margin_s: int = 20     # our clock vs the vendor's (latency, skew; 18.75 sim-s timer tick on Windows)
+
+    # --- claims / leases (multi-pod safety) ---
+    queued_lease_s: int = 1800         # a claimed-but-not-started borrower returns to the pool after this
+    lease_margin_s: int = 120          # in-call lease = dial_timeout_s + margin
+    rate_limited_retry_s: int = 60     # a 429 call was never placed: try again shortly, no attempt used
+
     # --- compliance (RBI Fair Practices Code / recovery-agent norms) ---
     window_start: time = time(8, 0)
     window_end: time = time(19, 0)
     max_attempts_per_day: int = 3
+    last_start_buffer_s: int = 600     # no call may start if it could run past window_end (= dial_timeout_s)
 
     # --- retry ---
     retry_base_minutes: int = 30
