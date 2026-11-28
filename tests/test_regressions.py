@@ -241,3 +241,88 @@ def test_no_new_call_starts_after_drain_begins():
         assert vendor.placed == []
         assert row(store, 1)["status"] == "pending"
     asyncio.run(go())
+
+
+# ---------------------------------------------------------------- shared trunk budget (multi-pod)
+class CountingVendor(FakeVendor):
+    def __init__(self, clock):
+        super().__init__(clock)
+        self.live = self.peak = 0
+
+    async def dial(self, borrower_id, phone):
+        self.live += 1
+        self.peak = max(self.peak, self.live)
+        try:
+            self.placed.append(borrower_id)
+            await self.clock.sleep(300)  # 5-min call
+            return CallResult("no_answer", 300)
+        finally:
+            self.live -= 1
+
+
+def _pods(n_pods, n_borrowers, cap, shared):
+    cfg = PacerConfig(max_concurrency=cap, workers=cap, shared_trunk_budget=shared,
+                      vendor_start_limit=1000, trunk_full_retry_s=1)
+    clock = FrozenClock(at(10), speed=20_000.0)
+    store = Store(clock)
+    store.seed([{"id": i, "lender_id": "L", "name": "x", "phone": f"9{i:09d}", "amount_due": 1,
+                 "next_attempt_at": at(8).isoformat()} for i in range(1, n_borrowers + 1)])
+    queue = asyncio.Queue()
+    vendor = CountingVendor(clock)
+    pods = [Dispatcher(store, queue, vendor, SlotPool(cap), clock, cfg) for _ in range(n_pods)]
+    return cfg, clock, store, queue, vendor, pods
+
+
+async def _run_pods(cfg, clock, store, queue, pods):
+    await Scheduler("s", store, queue, clock, cfg).tick()
+    stop = asyncio.Event()
+    tasks = [asyncio.create_task(d.worker(i, stop)) for d in pods for i in range(cfg.workers)]
+    for _ in range(400):
+        await asyncio.sleep(0.005)
+        if queue.empty() and all(d.in_flight == 0 for d in pods) and \
+                not any(r["status"] in ("queued", "in_progress") for r in store.snapshot()):
+            break
+    stop.set()
+    for t in tasks:
+        t.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+
+
+def test_three_pods_never_exceed_the_trunk_channels_with_shared_budget():
+    """Each ECS task reads its own MAX_CONCURRENCY; the trunk doesn't know how many tasks run."""
+    async def go():
+        cfg, clock, store, queue, vendor, pods = _pods(3, 30, cap=4, shared=True)
+        await _run_pods(cfg, clock, store, queue, pods)
+        assert len(vendor.placed) == 30
+        assert vendor.peak <= 4
+    asyncio.run(go())
+
+
+def test_per_process_budget_oversubscribes_the_trunk():
+    """Control: the 24-Nov design. Three pods x 4 channels = up to 12 live calls on a 4-channel trunk."""
+    async def go():
+        cfg, clock, store, queue, vendor, pods = _pods(3, 30, cap=4, shared=False)
+        await _run_pods(cfg, clock, store, queue, pods)
+        assert vendor.peak > 4
+    asyncio.run(go())
+
+
+def test_shared_start_budget_is_one_budget_across_pods():
+    async def go():
+        cfg, clock, store, *_ = make(n=1)
+        took = [await store.try_take_start(clock.now(), 3, 80) for _ in range(5)]  # e.g. 5 pods ask at once
+        assert took[:3] == [0.0, 0.0, 0.0] and all(w > 0 for w in took[3:])
+        clock.t += timedelta(seconds=81)
+        assert await store.try_take_start(clock.now(), 3, 80) == 0.0
+    asyncio.run(go())
+
+
+def test_crashed_pods_channels_free_themselves_on_lease_expiry():
+    async def go():
+        cfg, clock, store, queue, vendor, slots, d = make(n=2)
+        await enqueue_via_scheduler(store, queue, clock, cfg)
+        assert await store.start_call(1, clock.now() + timedelta(minutes=12), clock.now(), 1)  # pod dies mid-call
+        assert await store.start_call(2, clock.now() + timedelta(minutes=12), clock.now(), 1) == Store.TRUNK_FULL
+        clock.t += timedelta(minutes=13)
+        assert await store.start_call(2, clock.now() + timedelta(minutes=12), clock.now(), 1) not in (None, Store.TRUNK_FULL)
+    asyncio.run(go())
