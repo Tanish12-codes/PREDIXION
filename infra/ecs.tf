@@ -31,12 +31,12 @@ resource "aws_ecr_repository" "pacer" {
 locals {
   trunk_channels    = 40
   dialer_tasks      = 2
-  per_task_channels = floor(local.trunk_channels / local.dialer_tasks)
-  # Same for call starts: 28/min (2 below the vendor's 30, Lane A's skew headroom)
-  # split across dialers. Lane A's StartRateGate is in-process, so without this
-  # 2 tasks would start 56/min against a 30/min trunk.
-  trunk_starts_per_min = 28
-  per_task_starts      = floor(local.trunk_starts_per_min / local.dialer_tasks)
+  # The pacer now enforces channels and starts as ONE trunk-wide budget held in
+  # the DB (channel count derived from call leases; shared start log), so every
+  # dialer is given the WHOLE trunk figure, not a share. No static split: a dead
+  # dialer no longer halves capacity, and a deploy's old+new tasks cannot
+  # oversubscribe the trunk (was 2x during rollouts with maximum_percent=200).
+  trunk_starts_per_min = 28 # 2 below the vendor's 30: clock-skew headroom
 
   base_env = [
     { name = "DB_HOST", value = aws_db_instance.pacer.address },
@@ -53,7 +53,7 @@ locals {
 # scaling the dialers (24-Nov: RUN_SCHEDULER=true on all 6 tasks).
 locals {
   roles = {
-    dialer    = { run_scheduler = "false", max_concurrency = tostring(local.per_task_channels), starts = tostring(local.per_task_starts) }
+    dialer    = { run_scheduler = "false", max_concurrency = tostring(local.trunk_channels), starts = tostring(local.trunk_starts_per_min) }
     scheduler = { run_scheduler = "true", max_concurrency = "0", starts = "0" }
   }
 }

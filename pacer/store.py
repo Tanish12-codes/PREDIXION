@@ -34,6 +34,20 @@ CREATE TABLE call_attempts (
     ended_at    TEXT,
     outcome     TEXT
 );
+-- Shared trunk budget: one row per call start the vendor will count, shared by
+-- every pod. On Postgres: same table, guarded by SELECT ... FOR UPDATE on the
+-- trunk row (or Redis INCR/ZSET at higher volume).
+-- The trunk channel count reads only live calls, never the whole book.
+CREATE INDEX ix_borrowers_live ON borrowers (lease_until) WHERE status = 'in_progress';
+CREATE INDEX ix_borrowers_due ON borrowers (status, next_attempt_at);
+CREATE TABLE trunk_starts (
+    ts TEXT NOT NULL
+);
+CREATE TABLE trunk_state (
+    id            INTEGER PRIMARY KEY CHECK (id = 1),
+    blocked_until TEXT
+);
+INSERT INTO trunk_state (id, blocked_until) VALUES (1, NULL);
 """
 
 
@@ -110,16 +124,74 @@ class Store:
         self.db.commit()
         return sorted((Borrower(**dict(r)) for r in rows), key=lambda b: (b.next_attempt_at, b.id))
 
-    async def start_call(self, borrower_id: int, lease_until: datetime) -> Optional[Borrower]:
-        """queued -> in_progress. Returns None if someone else owns it or it is closed."""
+    TRUNK_FULL = "trunk_full"
+
+    async def start_call(self, borrower_id: int, lease_until: datetime,
+                         now: Optional[datetime] = None, channel_cap: Optional[int] = None):
+        """queued -> in_progress, compare-and-set.
+
+        Returns the Borrower on success, None if someone else owns it or it is
+        closed, or Store.TRUNK_FULL if `channel_cap` live calls already exist.
+
+        With `channel_cap`, the trunk's channel count is derived from the leases
+        themselves (rows in_progress with an unexpired lease), checked in the
+        same statement as the claim. Every pod sees one count, and a crashed
+        pod's channels free themselves when its leases expire.
+        """
         await self._rt()
-        row = self.db.execute(
-            "UPDATE borrowers SET status = 'in_progress', lease_until = ?"
-            " WHERE id = ? AND status = 'queued' RETURNING *",
-            (lease_until.isoformat(), borrower_id),
-        ).fetchone()
+        if channel_cap is None:
+            row = self.db.execute(
+                "UPDATE borrowers SET status = 'in_progress', lease_until = ?"
+                " WHERE id = ? AND status = 'queued' RETURNING *",
+                (lease_until.isoformat(), borrower_id),
+            ).fetchone()
+        else:
+            row = self.db.execute(
+                "UPDATE borrowers SET status = 'in_progress', lease_until = :lease"
+                " WHERE id = :id AND status = 'queued' AND ("
+                "  SELECT COUNT(*) FROM borrowers WHERE status = 'in_progress' AND lease_until > :now"
+                " ) < :cap RETURNING *",
+                {"lease": lease_until.isoformat(), "id": borrower_id,
+                 "now": (now or self.clock.now()).isoformat(), "cap": channel_cap},
+            ).fetchone()
         self.db.commit()
-        return Borrower(**dict(row)) if row else None
+        if row:
+            return Borrower(**dict(row))
+        if channel_cap is not None:
+            st = self.db.execute("SELECT status FROM borrowers WHERE id = ?", (borrower_id,)).fetchone()
+            if st and st[0] == "queued":
+                return self.TRUNK_FULL
+        return None
+
+    async def try_take_start(self, now: datetime, limit: int, window_s: float) -> float:
+        """Shared sliding-window start budget for the trunk.
+
+        Returns 0 if a start was taken, else sim-seconds to wait before retrying.
+        """
+        await self._rt()
+        nowi = now.isoformat()
+        blocked = self.db.execute("SELECT blocked_until FROM trunk_state WHERE id = 1").fetchone()[0]
+        if blocked and blocked > nowi:
+            return (datetime.fromisoformat(blocked) - now).total_seconds()
+        cutoff = datetime.fromtimestamp(now.timestamp() - window_s, now.tzinfo).isoformat()
+        self.db.execute("DELETE FROM trunk_starts WHERE ts <= ?", (cutoff,))
+        n, oldest = self.db.execute("SELECT COUNT(*), MIN(ts) FROM trunk_starts").fetchone()
+        if n < limit:
+            self.db.execute("INSERT INTO trunk_starts (ts) VALUES (?)", (nowi,))
+            self.db.commit()
+            return 0.0
+        self.db.commit()
+        return max(window_s - (now - datetime.fromisoformat(oldest)).total_seconds(), 0.05)
+
+    async def block_starts(self, until: datetime) -> None:
+        """A 429 from the vendor pauses starts for every pod, not just the one that saw it."""
+        await self._rt()
+        self.db.execute(
+            "UPDATE trunk_state SET blocked_until = ? WHERE id = 1"
+            " AND (blocked_until IS NULL OR blocked_until < ?)",
+            (until.isoformat(), until.isoformat()),
+        )
+        self.db.commit()
 
     async def record_placed(self, borrower_id: int) -> int:
         """Count an attempt only once the vendor has placed the call."""

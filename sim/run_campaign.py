@@ -31,6 +31,23 @@ FIRST = ["Aarav", "Vivaan", "Diya", "Ishaan", "Ananya", "Kabir", "Meera", "Rohan
 LAST = ["Sharma", "Patil", "Iyer", "Khan", "Reddy", "Das", "Mehta", "Nair", "Gupta", "Joshi"]
 
 
+class ConcurrencyProbe:
+    """Wraps the vendor client to record peak concurrent calls (telephony.py is untouched)."""
+
+    def __init__(self, inner):
+        self._inner = inner
+        self.live = 0
+        self.peak = 0
+
+    async def dial(self, *a, **kw):
+        self.live += 1
+        self.peak = max(self.peak, self.live)
+        try:
+            return await self._inner.dial(*a, **kw)
+        finally:
+            self.live -= 1
+
+
 def make_borrowers(n: int, day_start: datetime, seed: int, lender_id: str):
     rng = random.Random(seed)
     rows = []
@@ -53,6 +70,7 @@ async def main(args) -> dict:
         max_concurrency=args.concurrency,
         workers=args.workers or args.concurrency,
         scheduler_replicas=args.replicas,
+        shared_trunk_budget=(args.budget == "shared"),
     )
     start = datetime(2026, 11, 24, 7, 55, tzinfo=IST)
     end = datetime(2026, 11, 24, 20, 0, tzinfo=IST)
@@ -63,8 +81,12 @@ async def main(args) -> dict:
     store.seed(make_borrowers(args.borrowers, start.replace(hour=8, minute=0), args.seed, cfg.lender_id))
     queue: asyncio.Queue = asyncio.Queue()
     tel = MockTelephony(clock, seed=args.seed, hang_rate=args.hang_rate)
-    slots = SlotPool(cfg.max_concurrency)
-    dispatcher = Dispatcher(store, queue, tel, slots, clock, cfg)
+    probe = ConcurrencyProbe(tel)  # instrumentation only: counts calls live at the vendor
+    # --dialers N: N independent dispatcher "pods" (own slots, own workers, own
+    # rate gate in per-process mode) sharing one store, one queue, one trunk.
+    pods = [Dispatcher(store, queue, probe, SlotPool(cfg.max_concurrency), clock, cfg)
+            for _ in range(args.dialers)]
+    slots = pods[0].slots
     schedulers = [Scheduler(f"sched-{i}", store, queue, clock, cfg) for i in range(cfg.scheduler_replicas)]
 
     stop = asyncio.Event()
@@ -76,7 +98,7 @@ async def main(args) -> dict:
             await clock.sleep(300)
 
     tasks = [asyncio.create_task(s.run(stop)) for s in schedulers]
-    tasks += [asyncio.create_task(dispatcher.worker(i, stop)) for i in range(cfg.workers)]
+    tasks += [asyncio.create_task(d.worker(i, stop)) for d in pods for i in range(cfg.workers)]
     tasks.append(asyncio.create_task(sampler()))
 
     while clock.now() < end:
@@ -87,6 +109,10 @@ async def main(args) -> dict:
     await asyncio.gather(*tasks, return_exceptions=True)
 
     report = build_report(store, tel, samples, cfg, args.log)
+    report["dialers"] = args.dialers
+    report["budget"] = args.budget
+    report["peak_concurrent_calls"] = probe.peak
+    report["licensed_channels"] = cfg.max_concurrency
     return report
 
 
@@ -101,9 +127,14 @@ def cli():
     p.add_argument("--speed", type=float, default=1200.0)
     p.add_argument("--log", default="logs/pacer.log")
     p.add_argument("--json", default="", help="write report JSON to this path")
+    p.add_argument("--dialers", type=int, default=1, help="independent dispatcher pods on one trunk")
+    p.add_argument("--budget", choices=["shared", "per-process"], default="shared",
+                   help="trunk channels + start rate: one shared budget, or a copy per pod (24-Nov)")
     args = p.parse_args()
     report = asyncio.run(main(args))
     print_report(report)
+    print(f"{'dialers / budget':32s} {report['dialers']} / {report['budget']}")
+    print(f"{'peak_concurrent_calls':32s} {report['peak_concurrent_calls']} (licensed {report['licensed_channels']})")
     if args.json:
         with open(args.json, "w") as f:
             json.dump(report, f, indent=2, default=str)

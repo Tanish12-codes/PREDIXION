@@ -45,3 +45,33 @@ class StartRateGate:
                     return
                 wait = self.window_s - (now - self._starts[0]).total_seconds()
                 await self.clock.sleep(max(wait, 0.05))
+
+
+class SharedStartRateGate:
+    """The same budget as StartRateGate, but held in the store, so every pod on
+    the trunk draws from ONE budget (and one 429 pauses all of them).
+
+    In production the store is Postgres (row lock on the trunk) or Redis.
+    """
+
+    def __init__(self, store, clock, limit: int, window_s: float, cooldown_s: float = 20.0):
+        self.store = store
+        self.clock = clock
+        self.limit = limit
+        self.window_s = window_s
+        self.cooldown_s = cooldown_s
+        self._tasks = set()
+
+    def on_rate_limited(self) -> None:
+        now = self.clock.now()
+        until = now.__class__.fromtimestamp(now.timestamp() + self.cooldown_s, now.tzinfo)
+        t = asyncio.get_running_loop().create_task(self.store.block_starts(until))
+        self._tasks.add(t)
+        t.add_done_callback(self._tasks.discard)
+
+    async def acquire(self) -> None:
+        while True:
+            wait = await self.store.try_take_start(self.clock.now(), self.limit, self.window_s)
+            if wait <= 0:
+                return
+            await self.clock.sleep(wait)

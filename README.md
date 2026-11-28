@@ -43,6 +43,8 @@ python -m pytest -q                                   # all tests, including INC
 python -m sim.run_campaign                            # one simulated calling day (~40 s), prints the health report
 python -m sim.run_campaign --seed 42 --replicas 3     # non-default scenario
 python -m sim.run_campaign --hang-rate 0.05 --json out.json
+python -m sim.run_campaign --dialers 3 --budget per-process   # 3 pods, 24-Nov style: peak 84 calls on a 40-channel trunk
+python -m sim.run_campaign --dialers 3                         # 3 pods, shared trunk budget: peak 40
 python -m sim.compare                                 # before/after tables from results/*.json
 ```
 
@@ -60,7 +62,7 @@ docker build -t voiz-pacer .
 
 | Area | Files | Summary |
 |---|---|---|
-| Code root causes | `pacer/dispatcher.py`, `store.py`, `scheduler.py`, `compliance.py`, `slots.py`, `retry.py`, `ratelimit.py`, `logging_utils.py`, `config.py` | Slot leak on vendor hang, duplicate/stale dials, 19:00 window, attempts on 429, PII in logs, vendor pacing |
+| Code root causes | `pacer/dispatcher.py`, `store.py`, `scheduler.py`, `compliance.py`, `slots.py`, `retry.py`, `ratelimit.py`, `logging_utils.py`, `config.py` | Slot leak on vendor hang, duplicate/stale dials, 19:00 window, attempts on 429, PII in logs, vendor pacing, **trunk-wide channel + start budget shared by all pods** |
 | Shutdown and health | `pacer/main.py`, `pacer/shutdown.py`, `pacer/health.py` | SIGTERM drain, ECS task protection, a health check that measures real progress |
 | Infrastructure | `infra/*.tf`, `Dockerfile`, `.dockerignore`, `.env.example` | Private encrypted RDS, Secrets Manager, least-privilege IAM, ap-south-1, SQS visibility + DLQ, no CPU autoscaling, alarms, log retention |
 | Tests | `tests/test_regressions.py`, `tests/test_shutdown.py`, `tests/test_health.py` | Fail on the 24-Nov code, pass now |

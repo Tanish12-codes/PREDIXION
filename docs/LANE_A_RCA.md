@@ -63,6 +63,17 @@ Implemented: `claim_due` (`pending→queued` in one `UPDATE … RETURNING`), `st
 ### D4. Compliance edge case (R4)
 A call starting 18:58 can run to 19:08. **Assumption:** the window covers the whole call, so no call *starts* after `19:00 − dial_timeout_s` (18:50). That costs ~1.5% of the day; `last_start_buffer_s` is configurable and can be set to 0 if start time is what counts. **Who confirms:** Lender A's compliance desk (RBI FPC interpretation).
 
+### D5. Several pods, one trunk (added after integration)
+Each ECS task enforced its own copy of the trunk budget, which caused the 24-Nov 429 storm, and the first fix split it statically per task.
+| Option | Pros | Cons |
+|---|---|---|
+| a. Static split per task | Simple | A dead task halves capacity; a rollout (old + new tasks) doubles it |
+| b. Redis token bucket + semaphore | Right at 50 lenders | New dependency today |
+| **c. Trunk-wide budget in the existing DB (chosen)** | Channels counted from call leases inside the claim CAS; crashed pods free channels on lease expiry; one start log; a 429 pauses all pods | DB polling; move to Redis at scale |
+
+Measured with `--dialers 3` (seeds 7/42): per-process budgets peak at **84 live calls on a 40-channel trunk** with 9-15k 429s; shared budget peaks at **40** with ~30 429s and the same throughput as one pod (`results/pods*.json`).
+**AI was wrong:** the first shared version cut throughput to 2,300-3,500 dials/day, because 120 idle workers polled an unindexed `COUNT(*)` 67k times. Fixed with a partial index on live leases, jittered backoff, and one poller per pod.
+
 ### Other fixes
 - Attempts are counted only after the vendor placed the call (`record_placed`); a 429 releases the claim for 60 s with no attempt used.
 - PII: dial logs carry the id and `XXXXXX8159`; a handler filter redacts any mobile number that reaches the log file.
