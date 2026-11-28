@@ -30,7 +30,7 @@ The lead split the work by file ownership and fixed one interface contract befor
  Checked by: measurement,                 Checked by: cross-read,
  red-first tests, audit                   re-measure, CI
          └────────────────────┬────────────────────┘
-               Pull request, reviewed by the lead
+          Pull request, self-reviewed by the lead (no second reviewer)
      trial-merge, the combined suite, CI on every PR from #12
           cross-lane fixes made by the lead, never by a lane
                               │

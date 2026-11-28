@@ -219,7 +219,7 @@
 
   <!-- ===== delivery plane ===== -->
   <rect x="40" y="920" width="1720" height="180" rx="6" fill="none" stroke="#33414F" stroke-width="1.2"/>
-  <text x="60" y="946" class="zone">DELIVERY PLANE · ONE ENGINEER · TWO CLAUDE CODE LANES → ONE REVIEWED MAIN</text>
+  <text x="60" y="946" class="zone">DELIVERY PLANE · ONE ENGINEER · TWO CLAUDE CODE LANES → ONE CI-GATED MAIN</text>
 
   <rect x="60" y="962" width="200" height="105" rx="3" class="box"/>
   <text x="76" y="986" class="tag">DEV.01 · LANE A</text>
@@ -235,9 +235,9 @@
 
   <rect x="540" y="962" width="200" height="105" rx="3" class="box"/>
   <text x="556" y="986" class="tag">REV.01 · PULL REQUEST</text>
-  <text x="556" y="1010" class="ttl">Lead review</text>
-  <text x="556" y="1034" class="mono">trial-merge</text>
-  <text x="556" y="1052" class="mono">combined suite</text>
+  <text x="556" y="1010" class="ttl">Self-review</text>
+  <text x="556" y="1034" class="mono">no second reviewer</text>
+  <text x="556" y="1052" class="mono">trial-merge, full suite</text>
 
   <rect x="780" y="962" width="200" height="105" rx="3" class="box"/>
   <text x="796" y="986" class="tag">CI.01 · GITHUB ACTIONS</text>
