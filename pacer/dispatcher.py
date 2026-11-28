@@ -1,10 +1,26 @@
-"""Dispatcher: workers pull borrowers off the queue and place calls."""
+"""Dispatcher: workers pull borrowers off the queue and place calls.
+
+Invariants (each one was broken on 24-Nov, see docs/LANE_A_RCA.md):
+  * A borrower is dialed only by the worker that wins `store.start_call`
+    (queued -> in_progress compare-and-set). Duplicate or stale queue items
+    are dropped, so a re-delivered message can never cause a second call.
+  * The calling window is checked at the moment of dialing, not at enqueue.
+  * An attempt is counted only when the vendor actually placed the call.
+  * The slot is released and the borrower leaves 'in_progress' on every path,
+    including a vendor hang (TimeoutError) and task cancellation.
+  * Logs carry the borrower id and a masked phone, never name/phone/amount.
+"""
 import asyncio
 import logging
+from datetime import timedelta
+from typing import Optional
 
 from .clock import SimClock
+from .compliance import may_start_call
 from .config import PacerConfig
-from .retry import RETRYABLE, next_attempt_at
+from .logging_utils import mask_phone
+from .ratelimit import StartRateGate
+from .retry import RETRYABLE, next_attempt_at, next_window_open
 from .scheduler import QueueItem
 from .slots import SlotPool
 from .store import Store
@@ -15,65 +31,134 @@ log = logging.getLogger("pacer.dispatcher")
 
 class Dispatcher:
     def __init__(self, store: Store, queue: asyncio.Queue, telephony: MockTelephony,
-                 slots: SlotPool, clock: SimClock, cfg: PacerConfig):
+                 slots: SlotPool, clock: SimClock, cfg: PacerConfig,
+                 rate_gate: Optional[StartRateGate] = None):
         self.store = store
         self.queue = queue
         self.tel = telephony
         self.slots = slots
         self.clock = clock
         self.cfg = cfg
+        self.rate_gate = rate_gate or StartRateGate(clock, cfg.vendor_start_limit,
+                                                     cfg.vendor_window_s + cfg.vendor_skew_margin_s)
+        self.in_flight = 0          # calls currently placed with the vendor (Lane B drain contract)
+        self.accepting = True       # False once draining: no new queue items are taken
+        self._idle = asyncio.Event()
+        self._idle.set()
+        self.stats = {"dropped_not_owner": 0, "deferred_window": 0, "rate_limited": 0, "timeouts": 0}
+
+    def _lease(self):
+        return self.clock.now() + timedelta(seconds=self.cfg.dial_timeout_s + self.cfg.lease_margin_s)
 
     async def handle(self, item: QueueItem) -> None:
-        b = await self.store.get(item.borrower_id)
-        if b.status == "in_progress":
-            return  # another worker already has this borrower
+        # 1. Take ownership atomically. Losing means another worker/pod has it,
+        #    or it was already closed (e.g. PTP): never dial it.
+        b = await self.store.start_call(item.borrower_id, self._lease())
+        if b is None:
+            self.stats["dropped_not_owner"] += 1
+            return
 
         await self.slots.acquire()
-        await self.store.mark_in_progress(b.id)
-        attempt_no = await self.store.increment_attempts(b.id)
-        started = self.clock.now()
-        attempt_id = await self.store.insert_attempt(b.id, attempt_no, started)
+        try:
+            await self._dial_owned(b)
+        finally:
+            self.slots.release()
 
-        log.info("dialing borrower=%s name=%s phone=%s due=INR %s attempt=%d",
-                 b.id, b.name, b.phone, b.amount_due, attempt_no)
+    async def _dial_owned(self, b) -> None:
+        await self.rate_gate.acquire()
+
+        # 2. Compliance gate at dial time (the queue may be minutes old).
+        now = self.clock.now()
+        if not may_start_call(now, self.cfg) or b.attempts >= self.cfg.max_attempts_per_day:
+            self.stats["deferred_window"] += 1
+            await self.store.release(b.id, next_window_open(now, self.cfg), None)
+            return
+
+        attempt_no = b.attempts + 1
+        attempt_id = await self.store.insert_attempt(b.id, attempt_no, now)
+        log.info("dialing borrower=%s phone=%s attempt=%d", b.id, mask_phone(b.phone), attempt_no)
+
+        self.in_flight += 1
+        self._idle.clear()
+        try:
+            outcome = await self._place(b)
+        except asyncio.CancelledError:
+            # Hard stop (SIGKILL-equivalent). We cannot await the DB safely here;
+            # the in_progress lease expires and claim_due recovers the borrower.
+            log.warning("call interrupted borrower=%s attempt=%d", b.id, attempt_no)
+            raise
+        finally:
+            self.in_flight -= 1
+            if self.in_flight == 0:
+                self._idle.set()
+
+        end = self.clock.now()
+        await self.store.finish_attempt(attempt_id, end, outcome)
+        if outcome == "rate_limited":
+            # 429 = the vendor did NOT place the call. No attempt used; retry soon.
+            await self.store.release(b.id, end + timedelta(seconds=self.cfg.rate_limited_retry_s), outcome)
+            return
+        attempts = await self.store.record_placed(b.id)
+        await self._after_call(b.id, attempts, outcome)
+        log.info("call ended borrower=%s outcome=%s attempt=%d", b.id, outcome, attempts)
+
+    async def _place(self, b) -> str:
         try:
             result = await asyncio.wait_for(
                 self.tel.dial(b.id, b.phone),
                 timeout=self.cfg.dial_timeout_s / self.clock.speed,
             )
+            return result.outcome
         except RateLimited:
-            self.slots.release()
-            await self.store.finish_attempt(attempt_id, self.clock.now(), "rate_limited")
-            await self.store.schedule_retry(b.id, self.clock.now(), "rate_limited")
-            await self.queue.put(QueueItem(b.id, self.clock.now()))
-            return
+            self.stats["rate_limited"] += 1
+            self.rate_gate.on_rate_limited()
+            return "rate_limited"
+        except asyncio.TimeoutError:
+            # Vendor never sent a final response (telephony.py: "does not time these out").
+            self.stats["timeouts"] += 1
+            log.warning("dial timed out borrower=%s after %ss", b.id, self.cfg.dial_timeout_s)
+            return "timeout"
         except TelephonyError as e:
-            self.slots.release()
-            now = self.clock.now()
-            await self.store.finish_attempt(attempt_id, now, "failed")
-            await self._after_call(b.id, attempt_no, "failed")
-            log.warning("dial failed borrower=%s phone=%s err=%s", b.id, b.phone, e)
-            return
+            log.warning("dial failed borrower=%s err=%s", b.id, e)
+            return "failed"
 
-        self.slots.release()
-        await self.store.finish_attempt(attempt_id, self.clock.now(), result.outcome)
-        await self._after_call(b.id, attempt_no, result.outcome)
-        log.info("call ended borrower=%s phone=%s outcome=%s", b.id, b.phone, result.outcome)
-
-    async def _after_call(self, borrower_id: int, attempt_no: int, outcome: str) -> None:
-        if outcome in RETRYABLE and attempt_no < self.cfg.max_attempts_per_day:
-            at = next_attempt_at(self.clock.now(), attempt_no, self.cfg)
-            await self.store.schedule_retry(borrower_id, at, outcome)
+    async def _after_call(self, borrower_id: int, attempts: int, outcome: str) -> None:
+        if outcome in RETRYABLE and attempts < self.cfg.max_attempts_per_day:
+            at = next_attempt_at(self.clock.now(), attempts, self.cfg)
+            await self.store.release(borrower_id, at, outcome)
         else:
             await self.store.close(borrower_id, outcome)
 
     async def worker(self, wid: int, stop: asyncio.Event) -> None:
-        while not stop.is_set():
+        while not stop.is_set() and self.accepting:
             try:
                 item = await asyncio.wait_for(self.queue.get(), timeout=1.0)
             except asyncio.TimeoutError:
                 continue
+            if stop.is_set() or not self.accepting:
+                # Drain started while we waited: hand the claim back untouched.
+                await self.store.release(item.borrower_id, self.clock.now(), None, from_status="queued")
+                break
             try:
                 await self.handle(item)
+            except asyncio.CancelledError:
+                raise
             except Exception:
                 log.exception("worker %d: unhandled error for borrower %s", wid, item.borrower_id)
+
+    async def drain(self, timeout_s: float) -> bool:
+        """Stop taking work and wait (real seconds) for in-flight calls to finish.
+
+        Returns True if every call finished in time. Queued-but-unstarted
+        borrowers are released by the workers; anything still live at the
+        deadline is recovered by lease expiry on another task.
+        """
+        self.accepting = False
+        while not self.queue.empty():
+            item = self.queue.get_nowait()
+            await self.store.release(item.borrower_id, self.clock.now(), None, from_status="queued")
+        try:
+            await asyncio.wait_for(self._idle.wait(), timeout=timeout_s)
+            return True
+        except asyncio.TimeoutError:
+            return False
