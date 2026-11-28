@@ -41,11 +41,14 @@ locals {
   # Requirements the business may change: one line each, validated at task start
   # by pacer/main.py config_from_env (a bad value fails the deploy, the circuit
   # breaker rolls back, no call is placed under a wrong rule).
+  # Window is IST (RBI FPC), end exclusive. DIAL_TIMEOUT_S is the hard cap on one
+  # call. LAST_START_BUFFER_S=600 means the whole call must fit in the window;
+  # 0 means only the start time must (the 18:58 -> 19:04 question).
   calling_rules = [
-    { name = "WINDOW_START", value = "08:00" },       # IST, RBI FPC
-    { name = "WINDOW_END", value = "19:00" },         # exclusive
-    { name = "DIAL_TIMEOUT_S", value = "600" },       # hard cap on one call
-    { name = "LAST_START_BUFFER_S", value = "600" },  # whole call fits the window (0 = start-time rule)
+    { name = "WINDOW_START", value = "08:00" },
+    { name = "WINDOW_END", value = "19:00" },
+    { name = "DIAL_TIMEOUT_S", value = "600" },
+    { name = "LAST_START_BUFFER_S", value = "600" },
   ]
 
   # Deployment-shape guard (pacer/main.py check_topology). This stack is the
