@@ -49,6 +49,7 @@ python -m sim.run_campaign                        # one simulated day (~40 s); t
 - [`REPORT.md`](REPORT.md): RCA, decisions, before/after, infrastructure, way forward (6 pages).
 - [`docs/LANE_A_RCA.md`](docs/LANE_A_RCA.md), [`docs/LANE_B_INFRA.md`](docs/LANE_B_INFRA.md): full code and infrastructure detail.
 - [`docs/RESTART_RUNBOOK.md`](docs/RESTART_RUNBOOK.md): safe restart plan. [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md): security review and checkov triage.
+- [`DECISIONS.md`](DECISIONS.md): the three hardest decisions: chosen, rejected, why.
 - [`AI_LOG.md`](AI_LOG.md): how AI was used, and the 14 errors it made that were caught.
 
 `pacer/telephony.py` and `sim/report.py` are byte-identical to the original (`git diff d14300a -- pacer/telephony.py sim/report.py` is empty). All borrower data is synthetic; no real credentials are in the repo.
