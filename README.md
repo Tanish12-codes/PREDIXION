@@ -51,7 +51,7 @@ python -m sim.compare                                 # before/after tables from
 
 The compliance block of the report should show **0** for duplicates, dials after PTP, over-cap, out-of-window, burned attempts and PII log lines. The simulator runs on a real-time clock, so totals move a little between runs.
 
-**Infrastructure (static checks only, no AWS account needed)**
+**Infrastructure (static checks only, no AWS account needed).** CI (`.github/workflows/ci.yml`) runs all of these on every PR, together with pytest, the frozen-file check and gitleaks. To run them locally:
 ```bash
 cd infra && terraform init -backend=false && terraform validate
 checkov -d infra          # or: tfsec infra

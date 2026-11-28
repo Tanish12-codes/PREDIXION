@@ -7,7 +7,17 @@
 - end-to-end checks of where log lines actually go;
 - a manual Terraform review.
 
-**Not run locally:** terraform, checkov, hadolint and gitleaks are not installed here. They run in CI (`.github/workflows/ci.yml`), whose first run is still pending.
+**Not run locally:** terraform, checkov, hadolint and gitleaks are not installed here. They run in CI (`.github/workflows/ci.yml`) on every PR. **First run (#12):** `terraform validate` failed on an invalid HCL escape in `variables.tf` and `terraform fmt` on alignment, both fixed in #16. Since then all five jobs pass: tests, terraform, checkov (report-only), hadolint (clean), gitleaks.
+
+### Checkov triage (164 passed, 8 findings)
+
+| Check | Resource | Disposition | Reason |
+|---|---|---|---|
+| CKV2_AWS_57 | `aws_secretsmanager_secret.vendor_api_key` | Accepted for now | The vendor key can only be rotated in the vendor's console, so an AWS rotation Lambda cannot do it. Manual rotation is runbook step 0.1; automate if the vendor exposes a key API. |
+| CKV2_AWS_64 (×2) | `aws_kms_key.data`, `aws_kms_key.data_dr` | Next sprint | The default key policy (account root plus IAM) is functional; an explicit least-privilege key policy per role is the hardening step. |
+| CKV_AWS_118 | `aws_db_instance.pacer` | Next sprint | Enhanced monitoring needs an RDS monitoring role. Useful for latency forensics; no 24-Nov symptom depended on it. |
+| CKV_AWS_297 (×2) | `aws_scheduler_schedule.arm_out_of_window`, `disarm_out_of_window` | Accepted | Payload is an alarm ARN and an action flag, no borrower data; AWS-owned key encryption is sufficient. |
+| CKV_AWS_338 (×2) | `aws_cloudwatch_log_group.pacer`, `.rds` | Accepted (deliberate) | 30 days follows DPDP data minimisation: operational logs are masked, and the call-attempt audit trail lives in RDS. Final retention is an open DPO question (REPORT §5). |
 
 Severity: **H** = exploitable or regulatory now, **M** = real gap with a mitigating control, **L** = hardening.
 

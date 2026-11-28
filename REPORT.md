@@ -107,7 +107,7 @@ Terraform is split into `infra/*.tf`; full tables in `docs/LANE_B_INFRA.md`. Not
 
 **Next, in order:**
 1. Rotate the leaked key and password, and delete the us-east-1 data.
-2. Run `terraform validate`, `checkov`, `tfsec` and `hadolint` in CI. They weren't available to us, so we claim no clean scan.
+2. Work through the checkov findings. CI now runs on every PR: `terraform fmt`/`validate` pass (its first run caught an invalid HCL escape), hadolint is clean, and checkov passes 164 checks with 8 findings, each dispositioned in `docs/SECURITY_AUDIT.md`.
 3. Pin the image digest.
 4. Read-only root filesystem.
 5. VPC endpoints instead of NAT at scale.
