@@ -26,11 +26,11 @@ resource "aws_ecr_repository" "pacer" {
 # The trunk has 40 licensed channels and 30 call starts/min (pacer/telephony.py).
 # That budget belongs to the SERVICE, not to each task. On 24-Nov every task read
 # MAX_CONCURRENCY=40 and CPU autoscaling went 2 -> 6 tasks: 240 "channels" against
-# 40 real ones, i.e. a 429 storm. Until a shared limiter exists (docs D), the
-# per-task value is the trunk budget divided by a FIXED dialer count.
+# 40 real ones, i.e. a 429 storm. The pacer now enforces the budget trunk-wide
+# through the shared store (REPORT D5), so each dialer is given the whole figure.
 locals {
-  trunk_channels    = 40
-  dialer_tasks      = 2
+  trunk_channels = 40
+  dialer_tasks   = 2
   # The pacer now enforces channels and starts as ONE trunk-wide budget held in
   # the DB (channel count derived from call leases; shared start log), so every
   # dialer is given the WHOLE trunk figure, not a share. No static split: a dead

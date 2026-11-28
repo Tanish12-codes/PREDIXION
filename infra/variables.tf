@@ -30,7 +30,7 @@ variable "image_uri" {
   description = "e.g. <acct>.dkr.ecr.ap-south-1.amazonaws.com/voiz-pacer@sha256:<digest>"
 
   validation {
-    condition     = !endswith(var.image_uri, ":latest") && (can(regex("@sha256:[0-9a-f]{64}$", var.image_uri)) || can(regex(":v[0-9]+\.[0-9]+\.[0-9]+$", var.image_uri)))
+    condition     = !endswith(var.image_uri, ":latest") && (can(regex("@sha256:[0-9a-f]{64}$", var.image_uri)) || can(regex(":v[0-9]+[.][0-9]+[.][0-9]+$", var.image_uri)))
     error_message = "image_uri must be pinned by @sha256 digest or a vX.Y.Z tag, never :latest."
   }
 }

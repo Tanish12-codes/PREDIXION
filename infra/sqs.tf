@@ -8,7 +8,7 @@ resource "aws_sqs_queue" "dial_dlq" {
 }
 
 resource "aws_sqs_queue" "dial_queue" {
-  name                       = "voiz-pacer-dial-queue"
+  name = "voiz-pacer-dial-queue"
   # Was 60 s while a call can last 600 s (config.dial_timeout_s): the message
   # became visible mid-call, another task received it and dialed the borrower
   # again. 900 s = 600 s max call + 300 s for claim/DB writes/retry backoff.
