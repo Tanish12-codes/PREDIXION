@@ -40,6 +40,13 @@ After the fix, across 2 seeds and 3 non-default scenarios: **dials ×4-14, never
 
 **D5. Several pods, one trunk.** The 24-Nov root of the 429 storm: *each ECS task enforced its own copy of the trunk budget*. (a) Split the budget statically per task: simple, but a dead task halves capacity and a rollout's old+new tasks double it. (b) A Redis token bucket: right at 50 lenders, but a new dependency today. **(c) Chosen: a trunk-wide budget in the database we already have.** Channels are counted *from the call leases themselves*, inside the same compare-and-set that claims the borrower (`… AND (SELECT count(*) … in_progress AND lease_until > now) < 40`), so crashed pods' channels free themselves when their leases expire. Starts come from one shared sliding-window log, and a 429 pauses every pod. When the trunk is full, one worker per pod polls with jittered backoff. **Where the AI was wrong:** the first version was correct but cut throughput to 2,300-3,500 dials/day, because 120 idle workers polled an unindexed `COUNT(*)` 67k times. Found by measuring; fixed with a partial index and one poller per pod.
 
+**Second-pass audit (each proven by a test that failed first).**
+- **Fencing token:** a pod frozen past its lease could mark the new owner's *live* call done. Every claim now increments `claim`, and owner writes apply only if it still matches.
+- **Day rollover:** "3 attempts per day" had been coded as "3 ever". Unreachable borrowers were closed for good, and attempts never reset. Attempts are now counted per IST day, and capped no-answer borrowers return at the next window.
+- **Dead alarm:** nothing logged `vendor 429`, so the 429-storm alarm could never fire. Now logged.
+- **PII in tracebacks:** redaction now runs on the fully formatted line, so exception text is covered too.
+- **Late claiming:** the scheduler kept claiming between 18:50 and 19:00 and burned start tokens. It now uses the same gate as the dialer.
+
 Also fixed: attempts count only when the vendor placed the call; masked logs plus a redaction filter; a semaphore-backed slot pool; a shutdown contract (`accepting`, `in_flight`, `drain()`).
 
 ## 3. Before / after (Part B)
