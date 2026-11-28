@@ -182,3 +182,33 @@ def test_dial_logs_do_not_contain_phone_numbers(caplog):
     assert not PHONE_RE.search(text)
     assert "Test Person" not in text
     assert "INR" not in text
+
+
+# ---------------------------------------------------------------- multi-pod / shutdown
+def test_borrower_stranded_by_killed_task_is_recovered_after_lease():
+    """A task killed mid-call (scale-in, 18:00) must not lock the borrower out for the day."""
+    async def go():
+        cfg, clock, store, queue, vendor, slots, d = make(n=1)
+        await enqueue_via_scheduler(store, queue, clock, cfg)
+        assert await store.start_call(1, clock.now() + timedelta(minutes=12))  # then the task dies
+        clock.t += timedelta(minutes=5)
+        assert await store.claim_due(clock.now(), 3, 10, clock.now()) == []  # still leased: no double dial
+        clock.t += timedelta(minutes=10)
+        got = await store.claim_due(clock.now(), 3, 10, clock.now() + timedelta(minutes=30))
+        assert [b.id for b in got] == [1]
+    asyncio.run(go())
+
+
+def test_drain_hands_back_queued_work_and_waits_for_calls():
+    async def go():
+        cfg, clock, store, queue, vendor, slots, d = make(n=3, capacity=1, script=["hang"])  # a live 10-min call
+        await enqueue_via_scheduler(store, queue, clock, cfg)
+        first = asyncio.create_task(d.handle(queue.get_nowait()))
+        await asyncio.sleep(0.01)
+        assert d.in_flight == 1
+        assert await d.drain(timeout_s=2.0) is True
+        await first
+        statuses = sorted(r["status"] for r in store.snapshot())
+        assert "in_progress" not in statuses and "queued" not in statuses
+        assert vendor.placed == [1]
+    asyncio.run(go())
