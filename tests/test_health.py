@@ -47,6 +47,13 @@ def test_no_dials_outside_calling_window_is_fine():
     assert health.evaluate(_state(backlog=600, last_dial_ts=NOW - 3 * 3600, in_window=False), NOW)[0]
 
 
+def test_scheduler_only_task_is_judged_on_liveness_only():
+    sched = _state(capacity=0, free_slots=0, in_flight=0, slots_zero_since=NOW - 3600,
+                   backlog=300, last_dial_ts=None)
+    assert health.evaluate(sched, NOW) == (True, [])
+    assert health.evaluate(dict(sched, ts=NOW - 120), NOW)[0] is False
+
+
 def test_draining_task_reports_healthy():
     assert health.evaluate(_state(draining=True, ts=NOW - 999), NOW)[0]
 

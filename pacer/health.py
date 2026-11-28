@@ -43,6 +43,10 @@ def evaluate(state: Optional[dict], now: float) -> Tuple[bool, List[str]]:
     reasons = []
     if now - state["ts"] > STALE_S:
         reasons.append(f"heartbeat stale {now - state['ts']:.0f}s (event loop blocked/dead)")
+    if state.get("capacity", 0) == 0:
+        # Scheduler-only task (MAX_CONCURRENCY=0): it never dials and always has a
+        # backlog, so only liveness applies. Otherwise ECS would kill it every 10 min.
+        return not reasons, reasons
     zero_since = state.get("slots_zero_since")
     if zero_since is not None and now - zero_since > SLOTS_ZERO_MAX_S \
             and state.get("in_flight", 0) < state.get("capacity", 0):
