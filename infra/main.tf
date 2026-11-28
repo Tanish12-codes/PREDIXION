@@ -5,14 +5,8 @@
 
 # Terraform/provider pins: versions.tf. Variables: variables.tf.
 
-# ---------------------------------------------------------------- queue
-resource "aws_sqs_queue" "dial_queue" {
-  name                       = "voiz-pacer-dial-queue"
-  visibility_timeout_seconds = 60
-  message_retention_seconds  = 345600
-}
+# Queue: sqs.tf.
 
-# ---------------------------------------------------------------- database
 # Security groups: network.tf. KMS: kms.tf.
 
 # RDS: rds.tf.
