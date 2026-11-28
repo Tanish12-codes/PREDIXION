@@ -41,7 +41,7 @@ Ranked by harm × likelihood. Each item is one commit on `lane-b/infra-security`
 | 10 | stopTimeout 30, no deploy safety, `exit 0` health check | 120 s, drain, protection, 100/200, circuit breaker, real health check | Fixed |
 | 11 | `:latest` image, mutable tags | Digest or vX.Y.Z enforced by validation; immutable, scan-on-push ECR | Fixed |
 | 12 | Provider unpinned | `required_version` and `~> 5.60` | Fixed |
-| 13 | Dockerfile: `python:latest`, root, `COPY . .` (bakes in `.env` and `.git`), no HEALTHCHECK | `python:3.11.9-slim-bookworm`, UID 10001, copy only `pacer/`, `.dockerignore`, unbuffered, no pip cache, tzdata, exec CMD, HEALTHCHECK | Fixed |
+| 13 | Dockerfile: `python:latest`, root, `COPY . .` (bakes in `.env` and `.git`), no HEALTHCHECK | `python:3.11.18-slim-bookworm`, UID 10001, copy only `pacer/`, `.dockerignore`, unbuffered, no pip cache, tzdata, exec CMD, HEALTHCHECK | Fixed |
 
 **Consciously deferred (and why):**
 - **Base image digest pin.** It needs registry access to resolve. CI should do it.
