@@ -74,15 +74,15 @@ Ranked by harm × likelihood. Each item is one commit on `lane-b/infra-security`
 - Little's law: starts/min = channels ÷ mean holding time (in minutes).
 - Lane A's holding-time estimate: 0.05×2 + 0.10×5 + 0.45×37.5 + 0.40×240 + 0.02×600 ≈ **125 s**, so 40 ÷ 2.08 min ≈ **19 starts/min ≈ 1,150/h**. That's below 30/min, so the **channels bind first**. Reaching the 30/min ceiling would need 30 × 2.08 ≈ **63 channels**, and past that the vendor rate binds.
 
-**Measured** (Lane A @ `ae8c6ea` + Lane B, local merge, `--concurrency C --seed S`, 8,000 borrowers, one simulated day):
+**Measured on main @ `ca3004e`** (both lanes merged, `--concurrency C --seed S`, 8,000 borrowers, one simulated day):
 
 | C (channels) | seed | dials/day | vendor 429s | stuck in_progress | dups ≤10 min | out-of-window | mean dials/h 09–17 | ≈ starts/min |
 |---|---|---|---|---|---|---|---|---|
-| 20 | 7 / 11 | 5,781 / 5,702 | 8 / 3 | 0 / 0 | 0 / 0 | 0 / 0 | 534 / 524 | 8.8 |
-| 40 | 7 / 11 | 10,977 / 10,911 | 8 / 2 | 0 / 0 | 0 / 0 | 0 / 0 | 1,016 / 1,009 | 16.9 |
-| 63 | 7 / 11 | 11,520 / 11,483 | 8 / 6 | 0 / 0 | 0 / 0 | 0 / 0 | 1,065 / 1,061 | 17.7 |
-| 80 | 7 / 11 | 11,491 / 11,534 | 8 / 8 | 0 / 0 | 0 / 0 | 0 / 0 | 1,064 / 1,065 | 17.7 |
-| 120 | 7 / 11 | 11,471 / 11,516 | 10 / 13 | 0 / 0 | 0 / 0 | 0 / 0 | 1,068 / 1,067 | 17.8 |
+| 20 | 7 / 11 | 5,743 / 5,754 | 8 / 3 | 0 / 0 | 0 / 0 | 0 / 0 | 535 / 531 | 8.9 |
+| 40 | 7 / 11 | 11,027 / 10,965 | 8 / 11 | 0 / 0 | 0 / 0 | 0 / 0 | 1,022 / 1,008 | 16.9 |
+| 63 | 7 / 11 | 11,477 / 11,495 | 8 / 8 | 0 / 0 | 0 / 0 | 0 / 0 | 1,060 / 1,067 | 17.7 |
+| 80 | 7 / 11 | 11,493 / 11,522 | 9 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1,063 / 1,063 | 17.7 |
+| 120 | 7 / 11 | 11,494 / 11,566 | 8 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1,061 / 1,067 | 17.7 |
 
 For comparison, the baseline (seed 7, 40 channels) gave 1,365–1,848 dials/day, depending on the run, with 40 stuck in_progress.
 
@@ -94,12 +94,12 @@ For comparison, the baseline (seed 7, 40 channels) gave 1,365–1,848 dials/day,
    - What binds now is **our own pacing**: Lane A's D3 gate allows 28 starts per 80 s (60 s + 20 s skew margin), at most **21/min ≈ 1,260/h** theoretical and ~1,070/h observed. Lane A's RCA §5 reaches the same conclusion independently, with a single-seed sweep within 4 % of ours.
    - The margin exists because of real clock skew (Windows' 15.6 ms timer in the sim; latency and skew in production; RCA D3). Narrowing it is the cheapest throughput lever, but only with a shared, vendor-synchronised limiter (D).
    - At 40 channels the channel limit (~17/min) and our pacing limit nearly coincide, which is why 40 → 63 gains only ~5 %.
-3. **120 channels buys nothing**: +0.3 % dials vs 63, with 429s creeping up (10–13 vs 2–8).
-   - This is the post-fix code. On the baseline (no gate), 120 per task × 6 tasks is the 24-Nov 429 storm.
-   - So "bump to 120" is wrong twice: it doesn't add throughput, and without a shared gate it adds 429s.
+3. **120 channels buys nothing**: +0.4 % dials vs 63, which is within run-to-run noise. 429s stay flat (0–8) because the D3 gate, not the channel count, sets the start rate.
+   - Without the gate (the baseline), extra channels turn directly into rejected starts. 120 per task × 6 tasks is the 24-Nov 429 storm.
+   - So "bump to 120" adds no throughput after the fix and adds 429s without a gate. It would also breach the 40-channel licence (Lane A RCA §3).
 4. **Correctness holds at every size and both seeds**: 0 stuck, 0 duplicates, 0 out-of-window, 0 PII lines.
 
-**Caveat.** This was measured on a local merge of `lane-b/shutdown-health` with `lane-a/root-cause-fixes@ae8c6ea`, *before* either was on main. I'll re-run on main once both merge. The sim runs on wall-clock time (±10 %), so I used 2 seeds.
+**Caveat.** The sim runs on wall-clock time (±10 %), so I used 2 seeds. An earlier run on a pre-merge local build agreed within ~1 % on dials. That earlier run showed 10–13 429s at 120 channels, which this run on main does not reproduce (8 / 0). Treat the 429 differences between sizes as noise.
 
 **Recommendation.**
 - No CPU autoscaling, ever, for the dialer. CPU doesn't track the bottleneck.
