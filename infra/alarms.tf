@@ -121,7 +121,7 @@ resource "aws_cloudwatch_metric_alarm" "pii_in_logs" {
 
 # A3. Backlog but not dialing: the "queue full, nothing stuck" symptom (slot leak).
 # Fires when the queue holds > 50 items and fewer than 25 dials happened in 5 min,
-# for 2 consecutive periods (10 min). Healthy post-fix rate is ~19 starts/min.
+# for 2 consecutive periods (10 min). Healthy post-fix rate is ~17 starts/min (C4).
 resource "aws_cloudwatch_metric_alarm" "stalled_with_backlog" {
   alarm_name          = "voiz-pacer-stalled-with-backlog"
   evaluation_periods  = 2
