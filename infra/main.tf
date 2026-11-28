@@ -3,21 +3,7 @@
 # The simulator's in-memory asyncio.Queue stands in for the SQS queue below,
 # and the SQLite store stands in for RDS.
 
-terraform {
-  required_providers {
-    aws = {
-      source = "hashicorp/aws"
-    }
-  }
-}
-
-provider "aws" {
-  region = "us-east-1"
-}
-
-variable "vpc_id" { type = string }
-variable "public_subnet_ids" { type = list(string) }
-variable "private_subnet_ids" { type = list(string) }
+# Terraform/provider pins: versions.tf. Variables: variables.tf.
 
 # ---------------------------------------------------------------- queue
 resource "aws_sqs_queue" "dial_queue" {
@@ -130,7 +116,7 @@ resource "aws_ecs_task_definition" "pacer" {
       logDriver = "awslogs"
       options = {
         awslogs-group         = aws_cloudwatch_log_group.pacer.name
-        awslogs-region        = "us-east-1"
+        awslogs-region        = var.aws_region
         awslogs-stream-prefix = "pacer"
       }
     }
@@ -145,8 +131,8 @@ resource "aws_ecs_service" "pacer" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = var.public_subnet_ids
-    assign_public_ip = true
+    subnets          = var.private_subnet_ids
+    assign_public_ip = false
   }
 }
 
