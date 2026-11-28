@@ -16,7 +16,7 @@ resource "aws_db_instance" "pacer" {
   db_name               = "pacer"
   username              = "pacer_admin"
 
-  # Password was hard-coded ("Pacer@2026!") here and in the task env.
+  # Password was hard-coded here and in the task env (see baseline d14300a).
   # RDS now generates and rotates it in Secrets Manager, encrypted with our key.
   manage_master_user_password   = true
   master_user_secret_kms_key_id = aws_kms_key.data.arn

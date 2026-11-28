@@ -22,31 +22,7 @@ resource "aws_cloudwatch_log_group" "pacer" {
   name = "/ecs/voiz-pacer"
 }
 
-# ---------------------------------------------------------------- IAM
-resource "aws_iam_role" "task" {
-  name = "voiz-pacer-task"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "ecs-tasks.amazonaws.com" }
-      Action    = "sts:AssumeRole"
-    }]
-  })
-}
-
-resource "aws_iam_role_policy" "task" {
-  name = "voiz-pacer-task"
-  role = aws_iam_role.task.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = "*"
-      Resource = "*"
-    }]
-  })
-}
+# IAM: iam.tf (separate execution and task roles). Secrets: secrets.tf.
 
 # ---------------------------------------------------------------- ECS
 resource "aws_ecs_cluster" "voiz" {
@@ -60,7 +36,7 @@ resource "aws_ecs_task_definition" "pacer" {
   cpu                      = 256
   memory                   = 512
   task_role_arn            = aws_iam_role.task.arn
-  execution_role_arn       = aws_iam_role.task.arn
+  execution_role_arn       = aws_iam_role.execution.arn
 
   container_definitions = jsonencode([{
     name         = "pacer"
@@ -70,9 +46,14 @@ resource "aws_ecs_task_definition" "pacer" {
     environment = [
       { name = "MAX_CONCURRENCY", value = "40" },
       { name = "RUN_SCHEDULER", value = "true" },
-      { name = "DB_URL", value = "postgresql://pacer_admin:Pacer@2026!@voiz-pacer-db:5432/pacer" },
-      { name = "VENDOR_API_KEY", value = "vbz_live_FAKE_DO_NOT_USE_8f3k2Lq9" },
+      { name = "DB_HOST", value = aws_db_instance.pacer.address },
+      { name = "DB_NAME", value = "pacer" },
       { name = "SQS_QUEUE_URL", value = aws_sqs_queue.dial_queue.url },
+    ]
+    # Injected by the ECS agent at start via the execution role; never in env/state.
+    secrets = [
+      { name = "DB_PASSWORD", valueFrom = "${aws_db_instance.pacer.master_user_secret[0].secret_arn}:password::" },
+      { name = "VENDOR_API_KEY", valueFrom = aws_secretsmanager_secret.vendor_api_key.arn },
     ]
     healthCheck = {
       command  = ["CMD-SHELL", "exit 0"]
