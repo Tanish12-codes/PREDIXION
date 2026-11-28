@@ -123,28 +123,25 @@ class Dispatcher:
             await self.store.release(b.id, next_window_open(now, self.cfg), None, claim=b.claim)
             return
 
-        await self.rate_gate.acquire()
-
-        # 1b. Shutdown or an ops pause may have begun while we waited for a slot or
-        #     a start token. Never start a new call then: hand the claim back untouched.
-        if self._stopping() or self.paused:
-            await self.store.release(b.id, self.clock.now(), None, claim=b.claim)
-            return
-
-        # 2. Compliance gate at the moment of dialing (the token wait may have crossed 18:50).
-        now = self.clock.now()
-        if not self._may_dial(b, now):
-            self.stats["deferred_window"] += 1
-            await self.store.release(b.id, next_window_open(now, self.cfg), None, claim=b.claim)
-            return
-
         attempt_no = b.attempts_on(now.date()) + 1
         attempt_id = await self.store.insert_attempt(b.id, attempt_no, now)
-        # Last check with no await between it and the dial: SIGTERM or a pause that
-        # landed during the DB write must not start a call.
-        if self._stopping() or self.paused:
-            await self.store.finish_attempt(attempt_id, self.clock.now(), "not_started")
-            await self.store.release(b.id, self.clock.now(), None, claim=b.claim)
+
+        # Take the start token LAST, right before the dial. Every await between
+        # the token and the vendor's own timestamp widens the offset between our
+        # 80 s window and the vendor's 60 s one (each await can cost a timer tick,
+        # 18.75 sim-s on Windows), which let bursty minutes exceed 30 starts.
+        await self.rate_gate.acquire()
+
+        # Final gates, with no await between them and the dial: shutdown or an ops
+        # pause that began while we waited, or a token wait that crossed 18:50.
+        now = self.clock.now()
+        if self._stopping() or self.paused or not self._may_dial(b, now):
+            window_closed = not self._may_dial(b, now)
+            if window_closed:
+                self.stats["deferred_window"] += 1
+            await self.store.finish_attempt(attempt_id, now, "not_started")
+            at = next_window_open(now, self.cfg) if window_closed else now
+            await self.store.release(b.id, at, None, claim=b.claim)
             return
         log.info("dialing borrower=%s phone=%s attempt=%d", b.id, mask_phone(b.phone), attempt_no)
 
