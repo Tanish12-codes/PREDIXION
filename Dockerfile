@@ -1,6 +1,6 @@
 # Pinned slim base. CI should additionally pin the digest
 # (python:3.11.9-slim-bookworm@sha256:...) once resolved from the registry.
-FROM python:3.11.9-slim-bookworm
+FROM python:3.11.18-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
