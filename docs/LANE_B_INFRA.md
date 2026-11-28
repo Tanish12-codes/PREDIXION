@@ -1,5 +1,7 @@
 # Lane B: infrastructure, shutdown, scaling, ops (Parts C and D)
 
+> **Update after integration (lead, PR #6):** the static budget split below (2 dialers × 20 channels / 14 starts per min) has been **superseded**. The pacer now enforces channels and starts as **one trunk-wide budget in the DB** (channel count derived from call leases inside the claim; a shared start log), and `ecs.tf` gives each dialer the whole trunk (40 / 28). A dead dialer no longer halves capacity, and rollouts can't oversubscribe the trunk. Measured with 3 pods: peak 84 → 40 live calls, 9-15k → ~30 429s/day. See REPORT §2 D5 and §3. The text below is kept as Lane B wrote it, for the history.
+
 Scope: `infra/*.tf`, `Dockerfile`, `.dockerignore`, `.env.example`, `pacer/main.py`, `pacer/health.py`, `pacer/shutdown.py`.
 Code root causes are in Lane A's RCA (`docs/LANE_A_RCA.md`). This document uses their cause IDs (**R1–R7**) and decisions (**D1–D4**), and they cite this file as **[B]**. Where infra amplifies a code bug, both IDs appear in the same row.
 "Baseline" means commit `d14300a` (as deployed on 24-Nov). `main.tf:N` line numbers refer to that commit.
